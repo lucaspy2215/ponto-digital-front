@@ -12,6 +12,21 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/*
+ * Paleta de cores do projeto.
+ * Cada --color-<nome> gera as classes do Tailwind: bg-<nome>, text-<nome>, border-<nome>, ring-<nome>...
+ * Ex.: bg-green-dark, hover:bg-green, text-red, bg-red-light, bg-yellow-light.
+ */
+@theme {
+  --color-green-dark: #0f6640;
+  --color-green: #218c57;
+  --color-green-light: #edf9f1;
+  --color-white: #ffffff;
+  --color-red: #b22424;
+  --color-red-light: #fce8e8;
+  --color-yellow-light: #fff2cc;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
