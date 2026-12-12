@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { sair } from "@/app/actions/auth";
 import { Button } from "@/components/Button";
 import { apiFetch, type RespostaMe } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
 import { lerToken } from "@/lib/session";
 
 // Tela provisória: valida a sessão com GET /auth/me. O layout real virá na branch da tela de registro de ponto.
@@ -21,10 +22,10 @@ export default function RegistroPontoPage() {
 
 async function DadosUsuario() {
   const token = await lerToken();
-  if (!token) redirect("/");
+  if (!token) redirect(ROUTES.login);
 
   const resposta = await apiFetch("/auth/me", {}, token);
-  if (resposta.status === 401) redirect("/");
+  if (resposta.status === 401) redirect(ROUTES.login);
   if (!resposta.ok) throw new Error("Falha ao carregar dados do usuário");
 
   const { usuario } = (await resposta.json()) as RespostaMe;
