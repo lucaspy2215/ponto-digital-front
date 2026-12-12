@@ -1,5 +1,4 @@
-import { Button } from "@/components/Button";
-import { Input } from "@/components/Input";
+import { LoginForm } from "@/components/LoginForm";
 
 export default function LoginPage() {
   return (
@@ -17,16 +16,7 @@ export default function LoginPage() {
       <section className="mx-4 -mt-12 rounded-3xl bg-white px-8 pb-24 pt-10 shadow-lg">
         <h2 className="mb-6 text-2xl font-bold text-gray-900">Acesse sua conta</h2>
 
-        <form className="flex flex-col gap-5">
-          <Input label="Matrícula" name="matricula" inputMode="numeric" autoComplete="username" />
-
-          <div className="flex flex-col gap-3">
-            <Input label="Senha" name="senha" type="password" autoComplete="current-password" />
-            <p className="text-sm text-gray-500">Use a senha da sua conta institucional.</p>
-          </div>
-
-          <Button type="submit">Entrar</Button>
-        </form>
+        <LoginForm />
 
         <div className="mt-8 flex flex-col items-center gap-2 text-center">
           <a href="#" className="text-lg font-semibold text-green-dark">
