@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { apiFetch, type ErroApi, type RespostaLogin } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
 import { criarSessao, encerrarSessao } from "@/lib/session";
 
 export type EstadoLogin = {
@@ -39,10 +40,10 @@ export async function fazerLogin(_estado: EstadoLogin, formData: FormData): Prom
 
   const dados = (await resposta.json()) as RespostaLogin;
   await criarSessao(dados.token, dados.expira_em);
-  redirect("/time-clock");
+  redirect(ROUTES.timeClock);
 }
 
 export async function sair() {
   await encerrarSessao();
-  redirect("/");
+  redirect(ROUTES.login);
 }
