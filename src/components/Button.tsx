@@ -1,12 +1,19 @@
 import type { ComponentProps } from "react";
 
-type ButtonProps = ComponentProps<"button">;
+const SIZE_STYLES = {
+  md: "h-14 rounded-xl text-lg font-semibold",
+  lg: "h-18 rounded-2xl text-xl font-bold",
+};
 
-export function Button({ type = "button", className = "", ...props }: ButtonProps) {
+type ButtonProps = ComponentProps<"button"> & {
+  size?: keyof typeof SIZE_STYLES;
+};
+
+export function Button({ type = "button", size = "md", className = "", ...props }: ButtonProps) {
   return (
     <button
       type={type}
-      className={`h-14 w-full rounded-xl bg-green text-lg font-semibold text-white transition-colors hover:bg-green-dark disabled:opacity-60 ${className}`}
+      className={`w-full bg-green text-white transition-colors hover:bg-green-dark disabled:opacity-60 ${SIZE_STYLES[size]} ${className}`}
       {...props}
     />
   );
