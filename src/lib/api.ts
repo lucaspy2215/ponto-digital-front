@@ -15,6 +15,16 @@ export type RespostaMe = {
   ultima_batida: { id: number; tipo: "ENTRADA" | "SAIDA"; instante_utc: string; horario_local: string; protocolo: string } | null;
 };
 
+export type TipoBatida = "ENTRADA" | "SAIDA";
+
+/** Resposta de POST /pontos (só os campos usados no front). */
+export type RespostaRegistroPonto = {
+  id: number;
+  protocolo: string;
+  tipo: TipoBatida;
+  horario_local: string;
+};
+
 export function apiFetch(caminho: string, init: RequestInit = {}, token?: string) {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
