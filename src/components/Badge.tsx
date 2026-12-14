@@ -4,6 +4,7 @@ const VARIANT_STYLES = {
   success: "bg-green/15 text-green-dark",
   warning: "bg-yellow-light text-yellow-800",
   error: "bg-red-light text-red",
+  neutral: "bg-gray-100 text-gray-600",
 };
 
 type BadgeProps = {
