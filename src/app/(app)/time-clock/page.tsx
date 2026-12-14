@@ -1,41 +1,28 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { sair } from "@/app/actions/auth";
-import { Button } from "@/components/Button";
-import { apiFetch, type RespostaMe } from "@/lib/api";
+import { PageHeader } from "@/components/PageHeader";
+import { TimeClockForm } from "@/components/TimeClockForm";
 import { ROUTES } from "@/lib/routes";
-import { lerToken } from "@/lib/session";
+import { buscarUsuarioLogado } from "@/lib/usuario";
 
-// Tela provisória: valida a sessão com GET /auth/me. O layout real virá na branch da tela de registro de ponto.
-export default function RegistroPontoPage() {
+export default function TimeClockPage() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col gap-6 bg-green-light p-6">
-      <Suspense fallback={<p className="text-gray-500">Carregando...</p>}>
-        <DadosUsuario />
-      </Suspense>
-      <form action={sair}>
-        <Button type="submit">Sair</Button>
-      </form>
+    <main className="mx-auto min-h-screen w-full max-w-md bg-green-light px-6 pt-16 pb-10">
+      <PageHeader
+        title="Registrar ponto"
+        backHref={ROUTES.home}
+        description={
+          <Suspense fallback={<span className="inline-block h-4 w-64 animate-pulse rounded bg-green/10" />}>
+            <Matricula />
+          </Suspense>
+        }
+      />
+
+      <TimeClockForm />
     </main>
   );
 }
 
-async function DadosUsuario() {
-  const token = await lerToken();
-  if (!token) redirect(ROUTES.login);
-
-  const resposta = await apiFetch("/auth/me", {}, token);
-  if (resposta.status === 401) redirect(ROUTES.login);
-  if (!resposta.ok) throw new Error("Falha ao carregar dados do usuário");
-
-  const { usuario } = (await resposta.json()) as RespostaMe;
-
-  return (
-    <div className="flex flex-col gap-2">
-      <h1 className="text-2xl font-bold text-gray-900">Olá, {usuario.nome}</h1>
-      <p className="text-gray-500">
-        Matrícula {usuario.matricula} · {usuario.unidade_nome}
-      </p>
-    </div>
-  );
+async function Matricula() {
+  const { usuario } = await buscarUsuarioLogado();
+  return <>Matrícula {usuario.matricula} · carregada da sua conta</>;
 }
