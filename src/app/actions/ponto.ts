@@ -17,6 +17,8 @@ export type DadosRegistroPonto = {
 export type ResultadoRegistroPonto = {
   registro?: RespostaRegistroPonto;
   mensagemErro?: string;
+  /** Código do erro da API (ex.: FORA_DO_PERIMETRO) ou SEM_CONEXAO quando o servidor não respondeu. */
+  codigoErro?: string;
 };
 
 export async function registrarPonto(dados: DadosRegistroPonto): Promise<ResultadoRegistroPonto> {
@@ -40,7 +42,7 @@ export async function registrarPonto(dados: DadosRegistroPonto): Promise<Resulta
       token,
     );
   } catch {
-    return { mensagemErro: "Não foi possível conectar ao servidor. Tente novamente." };
+    return { mensagemErro: "Não foi possível conectar ao servidor. Tente novamente.", codigoErro: "SEM_CONEXAO" };
   }
 
   if (resposta.status === 401) redirect(ROUTES.login);
@@ -48,7 +50,7 @@ export async function registrarPonto(dados: DadosRegistroPonto): Promise<Resulta
   if (!resposta.ok) {
     // A API devolve mensagens prontas para o usuário (ex.: fora da área, precisão baixa).
     const erro = (await resposta.json().catch(() => null)) as ErroApi | null;
-    return { mensagemErro: erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde." };
+    return { mensagemErro: erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde.", codigoErro: erro?.codigo };
   }
 
   return { registro: (await resposta.json()) as RespostaRegistroPonto };
