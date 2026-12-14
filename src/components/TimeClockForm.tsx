@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { CampusMap } from "@/components/CampusMap";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { StatusMessage } from "@/components/StatusMessage";
+import { TimeClockSuccessModal } from "@/components/TimeClockSuccessModal";
 import type { TipoBatida } from "@/lib/api";
 
 const OPCOES_TIPO = [
@@ -26,6 +27,8 @@ export function TimeClockForm() {
   const localizacao = useLocalizacao();
   const agora = useRelogio();
   const chaveIdempotencia = useRef<string | null>(null);
+  // Id do registro cuja confirmação o usuário já fechou (o modal não reabre para ele).
+  const [registroFechadoId, setRegistroFechadoId] = useState<number | null>(null);
 
   const [resultado, action, estaEnviando] = useActionState<ResultadoRegistroPonto>(async () => {
     if (localizacao.status !== "ok") return { mensagemErro: "Aguarde a localização para registrar." };
@@ -45,40 +48,42 @@ export function TimeClockForm() {
 
   const rotuloTipo = tipo === "ENTRADA" ? "entrada" : "saída";
   const podeEnviar = localizacao.status === "ok" && !estaEnviando;
+  const registroConfirmado = resultado.registro?.id === registroFechadoId ? undefined : resultado.registro;
 
   return (
-    <form action={action} className="mt-8 flex flex-col">
-      <SegmentedControl name="tipo" label="Tipo de registro" options={OPCOES_TIPO} value={tipo} onChange={setTipo} />
+    <>
+      <form action={action} className="mt-8 flex flex-col">
+        <SegmentedControl name="tipo" label="Tipo de registro" options={OPCOES_TIPO} value={tipo} onChange={setTipo} />
 
-      <div className="mt-6">
-        <p className="text-lg font-bold text-gray-900">
-          Prévia: {agora ? `${agora.toLocaleDateString("pt-BR")} · ${agora.toLocaleTimeString("pt-BR")}` : "--"}
+        <div className="mt-6">
+          <p className="text-lg font-bold text-gray-900">
+            Prévia: {agora ? `${agora.toLocaleDateString("pt-BR")} · ${agora.toLocaleTimeString("pt-BR")}` : "--"}
+          </p>
+          <p className="mt-1 text-gray-500">O horário definitivo é gravado pelo servidor e aparece no comprovante.</p>
+        </div>
+
+        <StatusLocalizacao className="mt-4" localizacao={localizacao} />
+        <CampusMap className="mt-6" showUser={localizacao.status === "ok"} />
+
+        <Button type="submit" size="lg" className="mt-9" disabled={!podeEnviar}>
+          {estaEnviando ? "Registrando..." : `Confirmar ${rotuloTipo}`}
+        </Button>
+
+        {resultado.mensagemErro && (
+          <StatusMessage className="mt-4" variant="error" title="Não foi possível registrar" description={resultado.mensagemErro} />
+        )}
+
+        <p className="mt-5 text-center text-gray-500">
+          Confira o tipo antes de confirmar. O aplicativo evita registro duplicado se você tocar mais de uma vez.
         </p>
-        <p className="mt-1 text-gray-500">O horário definitivo é gravado pelo servidor e aparece no comprovante.</p>
-      </div>
+      </form>
 
-      <StatusLocalizacao className="mt-4" localizacao={localizacao} />
-      <CampusMap className="mt-6" showUser={localizacao.status === "ok"} />
-
-      <Button type="submit" size="lg" className="mt-9" disabled={!podeEnviar}>
-        {estaEnviando ? "Registrando..." : `Confirmar ${rotuloTipo}`}
-      </Button>
-
-      {resultado.registro && (
-        <StatusMessage
-          className="mt-4"
-          title="Ponto registrado"
-          description={`Protocolo ${resultado.registro.protocolo} · ${resultado.registro.horario_local}`}
-        />
-      )}
-      {resultado.mensagemErro && (
-        <StatusMessage className="mt-4" variant="error" title="Não foi possível registrar" description={resultado.mensagemErro} />
-      )}
-
-      <p className="mt-5 text-center text-gray-500">
-        Confira o tipo antes de confirmar. O aplicativo evita registro duplicado se você tocar mais de uma vez.
-      </p>
-    </form>
+      {/* Fora do <form>: o modal tem os próprios formulários de navegação. */}
+      <TimeClockSuccessModal
+        registro={registroConfirmado}
+        onClose={() => setRegistroFechadoId(resultado.registro?.id ?? null)}
+      />
+    </>
   );
 }
 
