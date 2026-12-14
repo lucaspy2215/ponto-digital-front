@@ -22,8 +22,13 @@ export type RespostaRegistroPonto = {
   id: number;
   protocolo: string;
   tipo: TipoBatida;
+  instante_utc: string;
+  /** "dd/MM/yyyy HH:mm:ss" no fuso da unidade. */
   horario_local: string;
+  comprovante: { id: number; status: StatusComprovante } | null;
 };
+
+export type StatusComprovante = "PENDENTE" | "GERADO" | "FALHA";
 
 export function apiFetch(caminho: string, init: RequestInit = {}, token?: string) {
   const headers = new Headers(init.headers);
