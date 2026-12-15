@@ -8,6 +8,8 @@ export const PERIMETRO = {
   latitude: -7.2305051,
   longitude: -35.8866947,
   raioMetros: 200,
+  /** Fuso da unidade: define o "hoje" e o mês atual no histórico. */
+  fusoHorario: "America/Recife",
 };
 
 /** Mesmo limite da API: acima disso o registro é recusado. */
