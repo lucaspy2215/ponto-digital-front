@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { buttonStyles } from "@/components/Button";
+import { buttonStyles } from "@/components/ui/Button";
 import { HistoryFilters } from "@/components/HistoryFilters";
-import { PageHeader } from "@/components/PageHeader";
-import { RecordCard } from "@/components/RecordCard";
-import { StatusMessage } from "@/components/StatusMessage";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { RecordCard } from "@/components/ui/RecordCard";
+import { StatusMessage } from "@/components/ui/StatusMessage";
 import type { StatusComprovante, TipoBatida } from "@/lib/api";
 import {
   buscarHistorico,

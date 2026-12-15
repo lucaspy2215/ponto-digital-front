@@ -2,11 +2,11 @@
 
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { registrarPonto, type ResultadoRegistroPonto } from "@/app/actions/ponto";
-import { Button } from "@/components/Button";
+import { Button } from "@/components/ui/Button";
 import { CampusMap } from "@/components/CampusMap";
-import { SegmentedControl } from "@/components/SegmentedControl";
-import { StatusCard } from "@/components/StatusCard";
-import { StatusMessage } from "@/components/StatusMessage";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { StatusCard } from "@/components/ui/StatusCard";
+import { StatusMessage } from "@/components/ui/StatusMessage";
 import { TimeClockSuccessModal } from "@/components/TimeClockSuccessModal";
 import type { TipoBatida } from "@/lib/api";
 import { estaDentroDoPerimetro, PRECISAO_MAXIMA_METROS } from "@/lib/perimetro";

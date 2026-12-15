@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Form from "next/form";
-import { Avatar } from "@/components/Avatar";
+import { Avatar } from "@/components/ui/Avatar";
 import { BalanceCard } from "@/components/BalanceCard";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
-import { ShortcutCard } from "@/components/ShortcutCard";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ShortcutCard } from "@/components/ui/ShortcutCard";
 import type { RespostaMe } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { buscarUsuarioLogado } from "@/lib/usuario";

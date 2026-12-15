@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PageHeader } from "@/components/PageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { TimeClockForm } from "@/components/TimeClockForm";
 import { ROUTES } from "@/lib/routes";
 import { buscarUsuarioLogado } from "@/lib/usuario";

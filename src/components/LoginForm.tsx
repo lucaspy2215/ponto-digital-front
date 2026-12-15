@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import { fazerLogin, type EstadoLogin } from "@/app/actions/auth";
-import { Button } from "@/components/Button";
-import { Input } from "@/components/Input";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 
 const estadoInicial: EstadoLogin = {};
 

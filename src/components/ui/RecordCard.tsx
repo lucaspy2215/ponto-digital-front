@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Badge } from "@/components/Badge";
+import { Badge } from "@/components/ui/Badge";
 
 type RecordCardProps = {
   title: string;

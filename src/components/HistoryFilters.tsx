@@ -1,7 +1,7 @@
 "use client";
 
 import Form from "next/form";
-import { FilterSelect } from "@/components/FilterSelect";
+import { FilterSelect } from "@/components/ui/FilterSelect";
 import { ROUTES } from "@/lib/routes";
 
 type Opcao = { value: string; label: string };
