@@ -1,6 +1,7 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { buttonStyles } from "@/components/ui/Button";
+import { Button, buttonStyles } from "@/components/ui/Button";
 import { HistoryFilters } from "@/components/HistoryFilters";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RecordCard } from "@/components/ui/RecordCard";
@@ -16,6 +17,8 @@ import {
   ultimosMeses,
   type ItemHistorico,
 } from "@/lib/historico";
+import { ROUTES } from "@/lib/routes";
+import { buscarUsuarioLogado } from "@/lib/usuario";
 
 const TIPO_BATIDA: Record<TipoBatida, string> = { ENTRADA: "Entrada", SAIDA: "Saída" };
 
@@ -41,9 +44,12 @@ export default function HistoryPage({ searchParams }: PageProps<"/history">) {
 
 async function Historico({ searchParams }: Pick<PageProps<"/history">, "searchParams">) {
   const parametros = await searchParams;
+  // O mês padrão depende da data de hoje: só pode ser lido na requisição, não no prerender.
+  await io();
   const mes = lerMes(parametros.mes);
   const tipo = lerTipo(parametros.tipo);
   const meses = ultimosMeses().map((valor) => ({ value: valor, label: nomeDoMes(valor) }));
+  const { ultima_batida } = await buscarUsuarioLogado();
 
   return (
     <>
@@ -54,12 +60,19 @@ async function Historico({ searchParams }: Pick<PageProps<"/history">, "searchPa
       </Suspense>
 
       <div className="mt-8 flex flex-col gap-4">
-        <Link href="/adjustment" className={buttonStyles()}>
+        <Link href={ROUTES.adjustment} className={buttonStyles()}>
           Solicitar ajuste
         </Link>
-        <Link href="/receipts" className={buttonStyles({ variant: "secondary" })}>
-          Comprovante
-        </Link>
+        {/* Atalho para o comprovante da última batida; sem batidas, não há comprovante. */}
+        {ultima_batida ? (
+          <Link href={`${ROUTES.receipts}/${ultima_batida.id}`} className={buttonStyles({ variant: "secondary" })}>
+            Comprovante
+          </Link>
+        ) : (
+          <Button variant="secondary" disabled>
+            Comprovante
+          </Button>
+        )}
       </div>
     </>
   );
@@ -121,8 +134,7 @@ function ItemDoHistorico({ item }: { item: ItemHistorico }) {
       description={dia}
       badge={pdf?.texto}
       badgeVariant={pdf?.variant}
-      // A rota do comprovante gera o PDF na hora se ainda estiver pendente.
-      href={`/comprovantes/${item.registro.id}`}
+      href={`${ROUTES.receipts}/${item.registro.id}`}
     />
   );
 }
