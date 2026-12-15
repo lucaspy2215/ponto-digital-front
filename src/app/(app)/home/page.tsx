@@ -11,7 +11,7 @@ import { buscarUsuarioLogado } from "@/lib/usuario";
 
 const TIPO_BATIDA = { ENTRADA: "Entrada", SAIDA: "Saída" } as const;
 
-// Provisório: a API ainda não devolve cargo/curso; mostramos o perfil até existir esse campo.
+// Usado quando o colaborador ainda não tem cargo cadastrado.
 const DESCRICAO_POR_PERFIL: Record<string, string> = {
   COLABORADOR: "Colaborador",
   RH: "Recursos Humanos",
@@ -48,7 +48,7 @@ export default function HomePage() {
 
 async function Saudacao() {
   const { usuario, ultima_batida, saldo_horas } = await buscarUsuarioLogado();
-  const descricao = DESCRICAO_POR_PERFIL[usuario.perfil] ?? usuario.perfil;
+  const descricao = usuario.cargo ?? DESCRICAO_POR_PERFIL[usuario.perfil] ?? usuario.perfil;
 
   return (
     <>
