@@ -9,7 +9,7 @@ import { StatusCard } from "@/components/ui/StatusCard";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { TimeClockSuccessModal } from "@/components/TimeClockSuccessModal";
 import type { TipoBatida } from "@/lib/api";
-import { estaDentroDoPerimetro, PRECISAO_MAXIMA_METROS } from "@/lib/perimetro";
+import { AMOSTRA_MAXIMA_SEGUNDOS, estaDentroDoPerimetro, PRECISAO_MAXIMA_METROS } from "@/lib/perimetro";
 
 const OPCOES_TIPO = [
   { value: "ENTRADA", label: "Entrada" },
@@ -220,7 +220,7 @@ function useLocalizacao(): Localizacao {
           precisaoMetros: coords.accuracy,
         }),
       (erro) => setLocalizacao({ status: "erro", permissaoNegada: erro.code === erro.PERMISSION_DENIED }),
-      { enableHighAccuracy: true, maximumAge: 10_000 },
+      { enableHighAccuracy: true, maximumAge: AMOSTRA_MAXIMA_SEGUNDOS * 1000 },
     );
 
     return () => navigator.geolocation.clearWatch(id);
