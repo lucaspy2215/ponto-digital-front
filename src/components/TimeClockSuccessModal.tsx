@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import Form from "next/form";
-import { Badge } from "@/components/Badge";
-import { Button } from "@/components/Button";
-import { DetailsCard } from "@/components/DetailsCard";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { DetailsCard } from "@/components/ui/DetailsCard";
 import type { RespostaRegistroPonto, StatusComprovante } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 

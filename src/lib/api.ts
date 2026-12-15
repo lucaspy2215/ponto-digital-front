@@ -10,9 +10,16 @@ export type RespostaLogin = {
 };
 
 export type RespostaMe = {
-  usuario: { id: number; matricula: string; nome: string; perfil: string; unidade_nome: string };
+  usuario: { id: number; matricula: string; nome: string; perfil: string; cargo: string | null; unidade_nome: string };
   saldo_horas: null;
-  ultima_batida: { id: number; tipo: "ENTRADA" | "SAIDA"; instante_utc: string; horario_local: string; protocolo: string } | null;
+  ultima_batida: {
+    id: number;
+    tipo: "ENTRADA" | "SAIDA";
+    instante_utc: string;
+    horario_local: string;
+    protocolo: string;
+    comprovante_status: StatusComprovante | null;
+  } | null;
 };
 
 export type TipoBatida = "ENTRADA" | "SAIDA";
@@ -46,7 +53,25 @@ export type RegistroHistorico = {
   /** "dd/MM/yyyy HH:mm:ss" no fuso da unidade. */
   horario_local: string;
   comprovante_status: StatusComprovante | null;
-  ajuste_status: "PENDENTE" | "APROVADA" | "REJEITADA" | null;
+  ajuste_status: StatusAjuste | null;
 };
 
 export type RespostaHistorico = { total: number; registros: RegistroHistorico[] };
+
+export type StatusAjuste = "PENDENTE" | "APROVADA" | "REJEITADA";
+
+/** Item de GET /ajustes/minhas (mais recente primeiro) e resposta de POST /ajustes. */
+export type SolicitacaoAjuste = {
+  id: number;
+  /** null quando é esquecimento de batida (sem registro original). */
+  registro_id: number | null;
+  tipo_evento: TipoBatida;
+  horario_solicitado_utc: string;
+  justificativa: string;
+  status: StatusAjuste;
+  criado_em: string;
+  motivo_decisao?: string | null;
+  analisado_em?: string | null;
+};
+
+export type RespostaMeusAjustes = { total: number; ajustes: SolicitacaoAjuste[] };

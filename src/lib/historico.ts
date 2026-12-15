@@ -51,12 +51,23 @@ export function nomeDoMes(mes: string) {
 
 /** Batidas do usuário logado no mês ("yyyy-MM"). Sem sessão válida, volta para o login. */
 export async function buscarHistorico(mes: string) {
-  const token = await lerToken();
-  if (!token) redirect(ROUTES.login);
-
   const [ano, numero] = mes.split("-").map(Number);
   const ultimoDia = new Date(Date.UTC(ano, numero, 0)).getUTCDate();
-  const filtros = new URLSearchParams({ dataInicio: `${mes}-01`, dataFim: `${mes}-${ultimoDia}` });
+  return consultarHistorico(new URLSearchParams({ dataInicio: `${mes}-01`, dataFim: `${mes}-${ultimoDia}` }));
+}
+
+/**
+ * Uma batida do usuário logado pelo id; undefined se não existir ou for de outra pessoa.
+ * A API não tem rota de detalhe em JSON: busca o histórico completo e filtra.
+ */
+export async function buscarRegistro(id: number) {
+  const registros = await consultarHistorico(new URLSearchParams());
+  return registros.find((registro) => registro.id === id);
+}
+
+async function consultarHistorico(filtros: URLSearchParams) {
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
 
   const resposta = await apiFetch(`/pontos/meu-historico?${filtros}`, {}, token);
   if (resposta.status === 401) redirect(ROUTES.login);

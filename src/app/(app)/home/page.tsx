@@ -1,17 +1,17 @@
 import { Suspense } from "react";
 import Form from "next/form";
-import { Avatar } from "@/components/Avatar";
+import { Avatar } from "@/components/ui/Avatar";
 import { BalanceCard } from "@/components/BalanceCard";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Card";
-import { ShortcutCard } from "@/components/ShortcutCard";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ShortcutCard } from "@/components/ui/ShortcutCard";
 import type { RespostaMe } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { buscarUsuarioLogado } from "@/lib/usuario";
 
 const TIPO_BATIDA = { ENTRADA: "Entrada", SAIDA: "Saída" } as const;
 
-// Provisório: a API ainda não devolve cargo/curso; mostramos o perfil até existir esse campo.
+// Usado quando o colaborador ainda não tem cargo cadastrado.
 const DESCRICAO_POR_PERFIL: Record<string, string> = {
   COLABORADOR: "Colaborador",
   RH: "Recursos Humanos",
@@ -48,7 +48,7 @@ export default function HomePage() {
 
 async function Saudacao() {
   const { usuario, ultima_batida, saldo_horas } = await buscarUsuarioLogado();
-  const descricao = DESCRICAO_POR_PERFIL[usuario.perfil] ?? usuario.perfil;
+  const descricao = usuario.cargo ?? DESCRICAO_POR_PERFIL[usuario.perfil] ?? usuario.perfil;
 
   return (
     <>
