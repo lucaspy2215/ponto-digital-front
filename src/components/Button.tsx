@@ -10,16 +10,23 @@ const VARIANT_STYLES = {
   secondary: "border border-gray-200 bg-white text-green-dark hover:bg-gray-50",
 };
 
-type ButtonProps = ComponentProps<"button"> & {
+type ButtonStyle = {
   size?: keyof typeof SIZE_STYLES;
   variant?: keyof typeof VARIANT_STYLES;
 };
+
+type ButtonProps = ComponentProps<"button"> & ButtonStyle;
+
+/** Classes do botão, para reaproveitar o mesmo visual em links (ex.: <Link className={buttonStyles()}>). */
+export function buttonStyles({ size = "md", variant = "primary" }: ButtonStyle = {}) {
+  return `flex w-full items-center justify-center transition-colors disabled:opacity-60 ${VARIANT_STYLES[variant]} ${SIZE_STYLES[size]}`;
+}
 
 export function Button({ type = "button", size = "md", variant = "primary", className = "", ...props }: ButtonProps) {
   return (
     <button
       type={type}
-      className={`w-full transition-colors disabled:opacity-60 ${VARIANT_STYLES[variant]} ${SIZE_STYLES[size]} ${className}`}
+      className={`${buttonStyles({ size, variant })} ${className}`}
       {...props}
     />
   );

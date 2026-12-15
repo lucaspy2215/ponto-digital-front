@@ -36,3 +36,17 @@ export function apiFetch(caminho: string, init: RequestInit = {}, token?: string
   if (token) headers.set("Authorization", `Bearer ${token}`);
   return fetch(`${API_URL}${caminho}`, { ...init, headers, cache: "no-store" });
 }
+
+/** Item de GET /pontos/meu-historico (mais recente primeiro). */
+export type RegistroHistorico = {
+  id: number;
+  protocolo: string;
+  tipo: TipoBatida;
+  instante_utc: string;
+  /** "dd/MM/yyyy HH:mm:ss" no fuso da unidade. */
+  horario_local: string;
+  comprovante_status: StatusComprovante | null;
+  ajuste_status: "PENDENTE" | "APROVADA" | "REJEITADA" | null;
+};
+
+export type RespostaHistorico = { total: number; registros: RegistroHistorico[] };
