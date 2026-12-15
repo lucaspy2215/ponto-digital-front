@@ -15,6 +15,9 @@ export const PERIMETRO = {
 /** Mesmo limite da API: acima disso o registro é recusado. */
 export const PRECISAO_MAXIMA_METROS = 100;
 
+/** Idade máxima de uma localização reaproveitada pelo aparelho (maximumAge do GPS). */
+export const AMOSTRA_MAXIMA_SEGUNDOS = 10;
+
 const RAIO_TERRA_METROS = 6_371_000;
 const paraRadianos = (graus: number) => (graus * Math.PI) / 180;
 

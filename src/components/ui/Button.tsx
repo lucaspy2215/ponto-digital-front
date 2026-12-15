@@ -8,6 +8,8 @@ const SIZE_STYLES = {
 const VARIANT_STYLES = {
   primary: "bg-green text-white hover:bg-green-dark",
   secondary: "border border-gray-200 bg-white text-green-dark hover:bg-gray-50",
+  /** Ação destrutiva ou de saída (ex.: Sair da conta). */
+  danger: "border border-gray-200 bg-white text-red hover:bg-red-light",
 };
 
 type ButtonStyle = {
