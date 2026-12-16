@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { apiFetch, type Perfil, type RespostaUsuarios, type VersaoPerimetro } from "@/lib/api";
+import { apiFetch, type Perfil, type RespostaUsuarios, type UsuarioAdmin, type VersaoPerimetro } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { lerToken } from "@/lib/session";
 
@@ -68,4 +68,16 @@ export const buscarPerimetroVigente = cache(async () => {
 export async function buscarUnidades() {
   const { unidades } = await consultarAdmin<{ unidades: VersaoPerimetro[] }>("/admin/unidades");
   return unidades;
+}
+
+/** Uma conta (GET /admin/usuarios/:id); null se não existir. */
+export async function buscarConta(id: number) {
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  const resposta = await apiFetch(`/admin/usuarios/${id}`, {}, token);
+  if (resposta.status === 401) redirect(ROUTES.login);
+  if (resposta.status === 404) return null;
+  if (!resposta.ok) throw new Error("Falha ao carregar a conta");
+  return (await resposta.json()) as UsuarioAdmin;
 }

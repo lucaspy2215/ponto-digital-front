@@ -74,6 +74,7 @@ async function ListaDeContas({ filtros }: { filtros: FiltrosContas }) {
             description={descreverConta(conta)}
             badge={conta.ativo ? PERFIL[conta.perfil].texto : "Desativada"}
             badgeVariant={conta.ativo ? PERFIL[conta.perfil].variant : "error"}
+            href={`${ROUTES.adminAccounts}/${conta.id}`}
           />
         </li>
       ))}

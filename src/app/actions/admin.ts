@@ -17,6 +17,37 @@ const FORMATO_MATRICULA = /^[A-Za-z0-9]{1,20}$/;
 const SENHA_MIN = 8;
 const SENHA_MAX = 72;
 
+function validarSenha(senha: string) {
+  if (senha.length < SENHA_MIN || new TextEncoder().encode(senha).length > SENHA_MAX) {
+    return `A senha deve ter entre ${SENHA_MIN} e ${SENHA_MAX} caracteres.`;
+  }
+  if (!/[A-Za-z]/.test(senha) || !/\d/.test(senha)) return "A senha deve ter letras e números.";
+  return null;
+}
+
+function lerId(formData: FormData) {
+  const id = Number(formData.get("id"));
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/** Envia uma alteração de conta para a API; devolve a mensagem de erro, ou null se deu certo. */
+async function enviarAlteracao(caminho: string, init: RequestInit): Promise<string | null> {
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  let resposta: Response;
+  try {
+    resposta = await apiFetch(caminho, init, token);
+  } catch {
+    return "Não foi possível conectar ao servidor. Tente novamente.";
+  }
+
+  if (resposta.status === 401) redirect(ROUTES.login);
+  if (resposta.ok) return null;
+  const erro = (await resposta.json().catch(() => null)) as ErroApi | null;
+  return erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde.";
+}
+
 /** Cadastra uma conta (POST /admin/usuarios). Em caso de sucesso, volta à lista filtrada pela nova matrícula. */
 export async function cadastrarVinculo(
   _anterior: ResultadoCadastroVinculo,
@@ -34,12 +65,8 @@ export async function cadastrarVinculo(
   if (!FORMATO_MATRICULA.test(matricula)) {
     return { mensagemErro: "A matrícula deve ter só letras e números (até 20).", campo: "matricula" };
   }
-  if (senha.length < SENHA_MIN || new TextEncoder().encode(senha).length > SENHA_MAX) {
-    return { mensagemErro: `A senha deve ter entre ${SENHA_MIN} e ${SENHA_MAX} caracteres.`, campo: "senha" };
-  }
-  if (!/[A-Za-z]/.test(senha) || !/\d/.test(senha)) {
-    return { mensagemErro: "A senha deve ter letras e números.", campo: "senha" };
-  }
+  const erroSenha = validarSenha(senha);
+  if (erroSenha) return { mensagemErro: erroSenha, campo: "senha" };
   if (!perfil) return { mensagemErro: "Escolha o perfil.", campo: "perfil" };
   if (cargo.length > 100) return { mensagemErro: "O cargo deve ter até 100 caracteres.", campo: "cargo" };
   if (!Number.isInteger(unidadeId) || unidadeId <= 0) return { mensagemErro: "Escolha a unidade.", campo: "unidade_id" };
@@ -71,4 +98,44 @@ export async function cadastrarVinculo(
   }
 
   redirect(`${ROUTES.adminAccounts}?busca=${encodeURIComponent(matricula)}`);
+}
+
+export type ResultadoAlteracaoVinculo = { mensagemErro?: string; sucesso?: string };
+
+/**
+ * Desativa ou reativa uma conta (PATCH /admin/usuarios/:id com `ativo`). A conta não é apagada:
+ * o histórico continua, e a API recusa a conta desativada em qualquer requisição, mesmo com sessão aberta.
+ */
+export async function alterarSituacaoVinculo(
+  _anterior: ResultadoAlteracaoVinculo,
+  formData: FormData,
+): Promise<ResultadoAlteracaoVinculo> {
+  const id = lerId(formData);
+  const ativo = formData.get("ativo");
+  if (!id || (ativo !== "true" && ativo !== "false")) return { mensagemErro: "Conta inválida." };
+
+  const erro = await enviarAlteracao(`/admin/usuarios/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ ativo: ativo === "true" }),
+  });
+  if (erro) return { mensagemErro: erro };
+
+  redirect(`${ROUTES.adminAccounts}/${id}`);
+}
+
+/** Define uma nova senha para a conta (PUT /admin/usuarios/:id/senha). */
+export async function redefinirSenhaDoVinculo(
+  _anterior: ResultadoAlteracaoVinculo,
+  formData: FormData,
+): Promise<ResultadoAlteracaoVinculo> {
+  const id = lerId(formData);
+  const senha = String(formData.get("senha") ?? "");
+  if (!id) return { mensagemErro: "Conta inválida." };
+
+  const erroSenha = validarSenha(senha);
+  if (erroSenha) return { mensagemErro: erroSenha };
+
+  const erro = await enviarAlteracao(`/admin/usuarios/${id}/senha`, { method: "PUT", body: JSON.stringify({ senha }) });
+  if (erro) return { mensagemErro: erro };
+  return { sucesso: "Senha redefinida. Informe a nova senha ao colaborador." };
 }
