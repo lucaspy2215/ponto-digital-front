@@ -14,6 +14,7 @@ export const ROUTES = {
   rhRecords: "/rh/registros",
   adminHome: "/admin",
   adminAccounts: "/admin/contas",
+  adminNewAccount: "/admin/contas/novo",
   adminPerimeter: "/admin/perimetro",
 } as const;
 

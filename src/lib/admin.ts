@@ -63,3 +63,9 @@ export const buscarPerimetroVigente = cache(async () => {
   const { versoes } = await consultarAdmin<{ versoes: VersaoPerimetro[] }>(`/admin/unidades/${unidade_id}/versoes`);
   return versoes.find((versao) => versao.vigente) ?? null;
 });
+
+/** Unidades vigentes, para vincular uma conta (GET /admin/unidades). */
+export async function buscarUnidades() {
+  const { unidades } = await consultarAdmin<{ unidades: VersaoPerimetro[] }>("/admin/unidades");
+  return unidades;
+}

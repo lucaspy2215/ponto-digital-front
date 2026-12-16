@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { AccountsFilters } from "@/components/AccountsFilters";
-import { Button } from "@/components/ui/Button";
+import { buttonStyles } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RecordCard } from "@/components/ui/RecordCard";
 import { buscarContas, lerPerfil, lerSituacaoDaConta, type FiltrosContas } from "@/lib/admin";
@@ -27,10 +28,9 @@ export default function AdminAccountsPage({ searchParams }: PageProps<"/admin/co
         <Contas searchParams={searchParams} />
       </Suspense>
 
-      {/* Cadastro ainda não implementado: aguarda a tela do formulário. */}
-      <Button size="lg" className="mt-8" disabled>
+      <Link href={ROUTES.adminNewAccount} className={`mt-8 ${buttonStyles({ size: "lg" })}`}>
         Cadastrar vínculo
-      </Button>
+      </Link>
       <p className="mt-3 text-sm text-gray-500">
         Desativar bloqueia novas sessões e registros. O histórico é mantido conforme a política de retenção (RF11).
       </p>
