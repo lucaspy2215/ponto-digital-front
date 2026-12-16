@@ -53,9 +53,17 @@ export type RegistroHistorico = {
   instante_utc: string;
   /** "dd/MM/yyyy HH:mm:ss" no fuso da unidade. */
   horario_local: string;
+  /** Fuso usado no horario_local (ex.: "America/Recife"). */
+  fuso_horario: string;
+  precisao_metros: number | null;
   comprovante_status: StatusComprovante | null;
+  /** Instante ISO em que o PDF foi gerado; null enquanto não houver. */
+  comprovante_emitido_em: string | null;
   ajuste_status: StatusAjuste | null;
 };
+
+/** Resposta de GET /pontos/:id: o item do histórico mais a versão do perímetro usada. */
+export type RegistroDetalhado = RegistroHistorico & { perimetro_versao: number };
 
 export type RespostaHistorico = { total: number; registros: RegistroHistorico[] };
 

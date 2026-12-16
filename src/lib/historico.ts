@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { apiFetch, type RegistroHistorico, type RespostaHistorico, type TipoBatida } from "@/lib/api";
+import { apiFetch, type RegistroDetalhado, type RegistroHistorico, type RespostaHistorico, type TipoBatida } from "@/lib/api";
 import { PERIMETRO } from "@/lib/perimetro";
 import { ROUTES } from "@/lib/routes";
 import { lerToken } from "@/lib/session";
@@ -56,13 +56,18 @@ export async function buscarHistorico(mes: string) {
   return consultarHistorico(new URLSearchParams({ dataInicio: `${mes}-01`, dataFim: `${mes}-${ultimoDia}` }));
 }
 
-/**
- * Uma batida do usuário logado pelo id; undefined se não existir ou for de outra pessoa.
- * A API não tem rota de detalhe em JSON: busca o histórico completo e filtra.
- */
+/** Uma batida do usuário logado (GET /pontos/:id); undefined se não existir ou for de outra pessoa. */
 export async function buscarRegistro(id: number) {
-  const registros = await consultarHistorico(new URLSearchParams());
-  return registros.find((registro) => registro.id === id);
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  const resposta = await apiFetch(`/pontos/${id}`, {}, token);
+  if (resposta.status === 401) redirect(ROUTES.login);
+  // A API responde 404 também para batida de outra pessoa.
+  if (resposta.status === 404) return undefined;
+  if (!resposta.ok) throw new Error("Falha ao carregar o registro");
+
+  return (await resposta.json()) as RegistroDetalhado;
 }
 
 async function consultarHistorico(filtros: URLSearchParams) {
