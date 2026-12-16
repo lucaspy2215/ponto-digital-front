@@ -86,3 +86,17 @@ export type AjusteRH = SolicitacaoAjuste & {
 
 export type RespostaAjustesRH = { total: number; ajustes: AjusteRH[] };
 
+/** Item de GET /rh/pontos (mais recente primeiro). */
+export type RegistroRH = {
+  id: number;
+  protocolo: string;
+  colaborador_matricula: string;
+  colaborador_nome: string;
+  tipo: TipoBatida;
+  instante_utc: string;
+  /** "dd/MM/yyyy HH:mm:ss" no fuso da unidade. */
+  horario_local: string;
+  perimetro_versao: number;
+};
+
+export type RespostaPontosRH = { total: number; registros: RegistroRH[] };
