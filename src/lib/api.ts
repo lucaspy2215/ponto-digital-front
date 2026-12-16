@@ -75,3 +75,14 @@ export type SolicitacaoAjuste = {
 };
 
 export type RespostaMeusAjustes = { total: number; ajustes: SolicitacaoAjuste[] };
+
+/** Item de GET /rh/ajustes (mais recente primeiro). */
+export type AjusteRH = SolicitacaoAjuste & {
+  responsavel_rh_id: number | null;
+  colaborador: { id: number; matricula: string; nome: string };
+  /** null quando é esquecimento de batida (sem registro original). */
+  registro: { id: number; protocolo: string; tipo: TipoBatida; instante_utc: string; horario_local: string } | null;
+};
+
+export type RespostaAjustesRH = { total: number; ajustes: AjusteRH[] };
+
