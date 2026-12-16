@@ -34,8 +34,8 @@ export default function HomePage() {
         </Form>
 
         <div className="mt-4 grid grid-cols-2 gap-4">
-          <ShortcutCard title="Batidas do mês" description="Histórico e situação do PDF" />
-          <ShortcutCard title="Solicitar ajuste" description="Corrigir uma marcação" />
+          <ShortcutCard href={ROUTES.history} title="Batidas do mês" description="Histórico e situação do PDF" />
+          <ShortcutCard href={ROUTES.adjustment} title="Solicitar ajuste" description="Corrigir uma marcação" />
         </div>
 
         <Suspense fallback={<div className="mt-4 h-24 animate-pulse rounded-2xl bg-white/60" />}>
