@@ -39,7 +39,8 @@ export type StatusComprovante = "PENDENTE" | "GERADO" | "FALHA";
 
 export function apiFetch(caminho: string, init: RequestInit = {}, token?: string) {
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
+  // Upload de arquivo informa o próprio Content-Type; o resto é JSON.
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   return fetch(`${API_URL}${caminho}`, { ...init, headers, cache: "no-store" });
 }

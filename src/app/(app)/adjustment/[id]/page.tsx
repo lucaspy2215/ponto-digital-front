@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { buttonStyles } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusMessage } from "@/components/ui/StatusMessage";
 import { Timeline } from "@/components/ui/Timeline";
 import { buscarMinhaSolicitacao, codigoDaSolicitacao, descreverTamanho, diaEMesDaUnidade, estaEmAberto } from "@/lib/ajustes";
 import type { SolicitacaoAjuste, SolicitacaoDetalhada, TipoBatida } from "@/lib/api";
@@ -11,11 +12,11 @@ import { ROUTES } from "@/lib/routes";
 
 const TIPO_BATIDA: Record<TipoBatida, string> = { ENTRADA: "Entrada", SAIDA: "Saída" };
 
-export default function AdjustmentSentPage({ params }: PageProps<"/adjustment/[id]">) {
+export default function AdjustmentSentPage({ params, searchParams }: PageProps<"/adjustment/[id]">) {
   return (
     <main className="mx-auto min-h-screen w-full max-w-md bg-green-light px-6 pt-16 pb-10">
       <Suspense fallback={<SolicitacaoCarregando />}>
-        <Solicitacao params={params} />
+        <Solicitacao params={params} searchParams={searchParams} />
       </Suspense>
 
       <div className="mt-8 flex flex-col gap-4">
@@ -30,8 +31,8 @@ export default function AdjustmentSentPage({ params }: PageProps<"/adjustment/[i
   );
 }
 
-async function Solicitacao({ params }: Pick<PageProps<"/adjustment/[id]">, "params">) {
-  const { id } = await params;
+async function Solicitacao({ params, searchParams }: Pick<PageProps<"/adjustment/[id]">, "params" | "searchParams">) {
+  const [{ id }, { evidencia }] = await Promise.all([params, searchParams]);
   if (!/^\d+$/.test(id)) notFound();
 
   const ajuste = await buscarMinhaSolicitacao(Number(id));
@@ -58,6 +59,15 @@ async function Solicitacao({ params }: Pick<PageProps<"/adjustment/[id]">, "para
           </a>
         )}
       </section>
+
+      {evidencia === "falhou" && !ajuste.evidencia && (
+        <StatusMessage
+          className="mt-4"
+          variant="warning"
+          title="Evidência não anexada"
+          description="A solicitação foi enviada, mas o arquivo não. Fale com o RH se precisar comprovar o horário."
+        />
+      )}
 
       <section className="mt-8">
         <h2 className="mb-4 text-sm font-semibold uppercase text-gray-500">Acompanhamento</h2>

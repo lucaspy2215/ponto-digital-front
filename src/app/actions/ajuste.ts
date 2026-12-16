@@ -11,6 +11,10 @@ export type ResultadoSolicitacaoAjuste = { mensagemErro?: string };
 const FORMATO_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const FORMATO_HORA = /^\d{2}:\d{2}$/;
 
+/** Mesmas regras da API para a evidência (POST /ajustes/:id/evidencia). */
+const TIPOS_EVIDENCIA = ["application/pdf", "image/png", "image/jpeg"];
+const TAMANHO_MAXIMO_EVIDENCIA = 5 * 1024 * 1024;
+
 /**
  * Envia uma solicitação de ajuste (POST /ajustes). O horário é interpretado no fuso da unidade.
  * Em caso de sucesso, abre a tela de acompanhamento da solicitação criada.
@@ -28,6 +32,15 @@ export async function solicitarAjuste(
   if (tipo !== "ENTRADA" && tipo !== "SAIDA") return { mensagemErro: "Escolha o tipo da batida." };
   if (!FORMATO_HORA.test(horario)) return { mensagemErro: "Informe o horário pretendido." };
   if (!motivo) return { mensagemErro: "Descreva o motivo do ajuste." };
+
+  const arquivo = formData.get("evidencia");
+  const evidencia = arquivo instanceof File && arquivo.size > 0 ? arquivo : null;
+  if (evidencia && !TIPOS_EVIDENCIA.includes(evidencia.type)) {
+    return { mensagemErro: "A evidência deve ser um arquivo PDF, PNG ou JPG." };
+  }
+  if (evidencia && evidencia.size > TAMANHO_MAXIMO_EVIDENCIA) {
+    return { mensagemErro: "A evidência deve ter no máximo 5 MB." };
+  }
 
   const token = await lerToken();
   if (!token) redirect(ROUTES.login);
@@ -58,5 +71,30 @@ export async function solicitarAjuste(
   }
 
   const ajuste = (await resposta.json()) as SolicitacaoAjuste;
-  redirect(`${ROUTES.adjustment}/${ajuste.id}`);
+  const anexou = evidencia ? await enviarEvidencia(ajuste.id, evidencia, token) : true;
+  // A solicitação já existe: se o anexo falhar, a tela de acompanhamento avisa.
+  redirect(`${ROUTES.adjustment}/${ajuste.id}${anexou ? "" : "?evidencia=falhou"}`);
+}
+
+/** Anexa o arquivo à solicitação: o corpo são os bytes do arquivo e o nome vai no header. */
+async function enviarEvidencia(id: number, arquivo: File, token: string) {
+  try {
+    const resposta = await apiFetch(
+      `/ajustes/${id}/evidencia`,
+      {
+        method: "POST",
+        body: await arquivo.arrayBuffer(),
+        headers: { "Content-Type": arquivo.type, "X-Nome-Arquivo": nomeEmAscii(arquivo.name) },
+      },
+      token,
+    );
+    return resposta.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Header HTTP só aceita ASCII: "relatório.pdf" → "relatorio.pdf" (a API troca o que sobrar por "_"). */
+function nomeEmAscii(nome: string) {
+  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "_");
 }
