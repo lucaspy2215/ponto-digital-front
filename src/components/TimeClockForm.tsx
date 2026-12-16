@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, use, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { registrarPonto, type ResultadoRegistroPonto } from "@/app/actions/ponto";
 import { Button } from "@/components/ui/Button";
 import { CampusMap } from "@/components/CampusMap";
@@ -10,7 +10,12 @@ import { StatusCard } from "@/components/ui/StatusCard";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { TimeClockSuccessModal } from "@/components/TimeClockSuccessModal";
 import type { TipoBatida } from "@/lib/api";
-import { AMOSTRA_MAXIMA_SEGUNDOS, PRECISAO_MAXIMA_METROS } from "@/lib/perimetro";
+import {
+  AMOSTRA_MAXIMA_SEGUNDOS,
+  PRECISAO_MAXIMA_METROS,
+  distanciaEmMetros,
+  type PerimetroVigente,
+} from "@/lib/perimetro";
 import { ROUTES } from "@/lib/routes";
 
 const OPCOES_TIPO = [
@@ -31,7 +36,12 @@ type Situacao = "sem-internet" | "aguardando" | "permissao-negada" | "indisponiv
 
 const SEM_INTERNET = { badge: "Sem internet", texto: "A batida não é confirmada. Nada é gravado sem resposta do servidor." };
 
-export function TimeClockForm() {
+type TimeClockFormProps = {
+  /** Área vigente lida do servidor; null quando não foi possível obter. */
+  perimetro: Promise<PerimetroVigente | null>;
+};
+
+export function TimeClockForm({ perimetro }: TimeClockFormProps) {
   const [tipo, setTipo] = useState<TipoBatida>("ENTRADA");
   const localizacao = useLocalizacao();
   const online = useOnline();
@@ -83,7 +93,13 @@ export function TimeClockForm() {
           </div>
 
           <StatusLocalizacao className="mt-4" situacao={situacao} localizacao={localizacao} />
-          <CampusMap className="mt-6" userLocation={resultado.registro ? "inside" : undefined} />
+          <Suspense fallback={<CampusMap className="mt-6" />}>
+            <AreaEstimada
+              perimetro={perimetro}
+              localizacao={situacao === "capturada" ? localizacao : undefined}
+              confirmado={Boolean(resultado.registro)}
+            />
+          </Suspense>
 
           <Button type="submit" size="lg" className="mt-9" disabled={situacao !== "capturada" || estaEnviando}>
             {estaEnviando ? "Registrando..." : `Confirmar ${tipo === "ENTRADA" ? "entrada" : "saída"}`}
@@ -132,6 +148,44 @@ function ForaDaArea({ onTentarDeNovo }: { onTentarDeNovo: () => void }) {
         Solicitar ajuste de ponto
       </Link>
     </div>
+  );
+}
+
+/**
+ * Aviso antes da batida, comparando a posição do aparelho com a área vigente do servidor.
+ * É só uma estimativa: o botão continua liberado e o servidor confere de novo ao confirmar.
+ */
+function AreaEstimada({
+  perimetro,
+  localizacao,
+  confirmado,
+}: {
+  perimetro: Promise<PerimetroVigente | null>;
+  localizacao?: Localizacao;
+  confirmado: boolean;
+}) {
+  const area = use(perimetro);
+  if (confirmado) return <CampusMap className="mt-6" userLocation="inside" />;
+  if (!area || localizacao?.status !== "ok") return <CampusMap className="mt-6" />;
+
+  const distancia = distanciaEmMetros(
+    localizacao.latitude,
+    localizacao.longitude,
+    area.latitude_centro,
+    area.longitude_centro,
+  );
+  const dentro = distancia <= area.raio_metros;
+
+  return (
+    <>
+      {!dentro && (
+        <StatusCard className="mt-4" badge="Provavelmente fora da área" badgeVariant="warning">
+          Você está a cerca de {Math.round(distancia)} m do centro; a área vai até {area.raio_metros} m. Aproxime-se
+          antes de confirmar.
+        </StatusCard>
+      )}
+      <CampusMap className="mt-6" userLocation={dentro ? "inside" : "outside"} />
+    </>
   );
 }
 
