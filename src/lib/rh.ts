@@ -5,13 +5,16 @@ import { diasSemSaida } from "@/lib/historico";
 import { PERIMETRO } from "@/lib/perimetro";
 import { ROUTES } from "@/lib/routes";
 import { lerToken } from "@/lib/session";
+import { exigirPerfil } from "@/lib/usuario";
 
 /**
  * Fila de solicitações de ajuste para o RH (GET /rh/ajustes), mais recente primeiro.
- * Sem perfil RH (403), volta para o início do colaborador.
+ * Só para o perfil RH: os demais vão para o início do próprio perfil.
  * Em cache() para a tela usar a mesma resposta em vários componentes.
  */
 export const buscarAjustesRH = cache(async (status?: StatusAjuste) => {
+  // Outros perfis vão para o próprio início (a API recusaria com 403 de qualquer forma).
+  await exigirPerfil("RH");
   const token = await lerToken();
   if (!token) redirect(ROUTES.login);
 
@@ -74,6 +77,8 @@ export function montarFiltrosRH(mes: string, busca?: string) {
 
 /** Batidas das pessoas do escopo do RH (GET /rh/pontos). */
 export async function buscarRegistrosRH(filtros: URLSearchParams) {
+  // A API também libera /rh/pontos para ADMIN, mas esta consulta é tela do RH.
+  await exigirPerfil("RH");
   const token = await lerToken();
   if (!token) redirect(ROUTES.login);
 
