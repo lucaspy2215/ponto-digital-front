@@ -30,8 +30,7 @@ export function AdjustmentForm({ className = "" }: { className?: string }) {
         startTransition(() => action(dados));
       }}
     >
-      {/* key: a cada solicitação criada os campos voltam ao estado inicial. */}
-      <div key={resultado.ajuste?.id ?? "novo"} className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <Input label="Data da batida" name="data" type="date" required />
 
         <div className="flex flex-col gap-2">
@@ -58,9 +57,6 @@ export function AdjustmentForm({ className = "" }: { className?: string }) {
 
       {resultado.mensagemErro && (
         <StatusMessage variant="error" title="Solicitação não enviada" description={resultado.mensagemErro} />
-      )}
-      {resultado.ajuste && (
-        <StatusMessage title="Solicitação enviada" description={`${resultado.codigo} aguardando análise do RH.`} />
       )}
     </form>
   );

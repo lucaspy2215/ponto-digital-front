@@ -48,6 +48,7 @@ async function SolicitacoesRecentes() {
             title={`${codigoDaSolicitacao(ajuste.id)} · ${TIPO_BATIDA[ajuste.tipo_evento]} ${diaEMesDaUnidade(ajuste.horario_solicitado_utc)}`}
             badge={descreverStatus(ajuste)}
             badgeVariant={VARIANTE_STATUS[ajuste.status]}
+            href={`${ROUTES.adjustment}/${ajuste.id}`}
           />
         </li>
       ))}

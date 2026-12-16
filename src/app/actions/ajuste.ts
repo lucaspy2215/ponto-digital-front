@@ -1,23 +1,20 @@
 "use server";
 
-import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { codigoDaSolicitacao, horarioDaUnidadeParaIso } from "@/lib/ajustes";
+import { horarioDaUnidadeParaIso } from "@/lib/ajustes";
 import { apiFetch, type ErroApi, type SolicitacaoAjuste } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import { lerToken } from "@/lib/session";
 
-export type ResultadoSolicitacaoAjuste = {
-  ajuste?: SolicitacaoAjuste;
-  /** Código exibido ao usuário (ex.: "SOL-0007"). */
-  codigo?: string;
-  mensagemErro?: string;
-};
+export type ResultadoSolicitacaoAjuste = { mensagemErro?: string };
 
 const FORMATO_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const FORMATO_HORA = /^\d{2}:\d{2}$/;
 
-/** Envia uma solicitação de ajuste (POST /ajustes). O horário é interpretado no fuso da unidade. */
+/**
+ * Envia uma solicitação de ajuste (POST /ajustes). O horário é interpretado no fuso da unidade.
+ * Em caso de sucesso, abre a tela de acompanhamento da solicitação criada.
+ */
 export async function solicitarAjuste(
   _anterior: ResultadoSolicitacaoAjuste,
   formData: FormData,
@@ -60,8 +57,6 @@ export async function solicitarAjuste(
     return { mensagemErro: erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde." };
   }
 
-  // Atualiza a lista de solicitações recentes da tela.
-  refresh();
   const ajuste = (await resposta.json()) as SolicitacaoAjuste;
-  return { ajuste, codigo: codigoDaSolicitacao(ajuste.id) };
+  redirect(`${ROUTES.adjustment}/${ajuste.id}`);
 }
