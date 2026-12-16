@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { buttonStyles } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Timeline } from "@/components/ui/Timeline";
-import { buscarMinhaSolicitacao, codigoDaSolicitacao, diaEMesDaUnidade, estaEmAberto } from "@/lib/ajustes";
-import type { SolicitacaoAjuste, TipoBatida } from "@/lib/api";
+import { buscarMinhaSolicitacao, codigoDaSolicitacao, descreverTamanho, diaEMesDaUnidade, estaEmAberto } from "@/lib/ajustes";
+import type { SolicitacaoAjuste, SolicitacaoDetalhada, TipoBatida } from "@/lib/api";
 import { horaDaUnidade } from "@/lib/rh";
 import { ROUTES } from "@/lib/routes";
 
@@ -50,7 +50,13 @@ async function Solicitacao({ params }: Pick<PageProps<"/adjustment/[id]">, "para
       <section role="status" className="mt-6 rounded-3xl bg-green/15 px-6 py-5">
         <h2 className="text-xl font-bold text-green-dark">Solicitação recebida</h2>
         <p className="mt-2 text-gray-900">{pedido}</p>
+        <p className="mt-2 text-gray-500">{descreverBatidaOriginal(ajuste)}</p>
         <p className="mt-2 text-gray-500">Motivo enviado ao RH.</p>
+        {ajuste.evidencia && (
+          <a href={`${ROUTES.evidence}/${ajuste.id}`} className="mt-3 inline-block font-bold text-green-dark">
+            Evidência: {ajuste.evidencia.nome} ({descreverTamanho(ajuste.evidencia.tamanho)})
+          </a>
+        )}
       </section>
 
       <section className="mt-8">
@@ -63,6 +69,12 @@ async function Solicitacao({ params }: Pick<PageProps<"/adjustment/[id]">, "para
       </p>
     </>
   );
+}
+
+function descreverBatidaOriginal({ registro }: SolicitacaoDetalhada) {
+  if (!registro) return "Sem batida original (esquecimento).";
+  const [data, hora] = registro.horario_local.split(" ");
+  return `Batida original: ${TIPO_BATIDA[registro.tipo]} ${data.slice(0, 5)} às ${hora.slice(0, 5)} · ${registro.protocolo}`;
 }
 
 function montarEtapas({ status, criado_em, analisado_em, motivo_decisao }: SolicitacaoAjuste) {

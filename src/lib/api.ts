@@ -73,7 +73,17 @@ export type SolicitacaoAjuste = {
   criado_em: string;
   motivo_decisao?: string | null;
   analisado_em?: string | null;
+  /** Anexo da solicitação (GET /ajustes/minhas, GET /ajustes/:id); null quando não há. */
+  evidencia?: Evidencia | null;
 };
+
+export type Evidencia = { nome: string; tipo: string; tamanho: number };
+
+/** Batida original de uma solicitação (null quando é esquecimento). */
+export type RegistroDoAjuste = { id: number; protocolo: string; tipo: TipoBatida; instante_utc: string; horario_local: string };
+
+/** Resposta de GET /ajustes/:id: o item de /ajustes/minhas mais a batida original. */
+export type SolicitacaoDetalhada = SolicitacaoAjuste & { registro: RegistroDoAjuste | null };
 
 export type RespostaMeusAjustes = { total: number; ajustes: SolicitacaoAjuste[] };
 
@@ -82,7 +92,7 @@ export type AjusteRH = SolicitacaoAjuste & {
   responsavel_rh_id: number | null;
   colaborador: { id: number; matricula: string; nome: string };
   /** null quando é esquecimento de batida (sem registro original). */
-  registro: { id: number; protocolo: string; tipo: TipoBatida; instante_utc: string; horario_local: string } | null;
+  registro: RegistroDoAjuste | null;
 };
 
 export type RespostaAjustesRH = { total: number; ajustes: AjusteRH[] };

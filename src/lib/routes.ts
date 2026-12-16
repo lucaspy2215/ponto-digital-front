@@ -9,6 +9,8 @@ export const ROUTES = {
   /** Lista e formulário; acompanhamento de uma solicitação: `${ROUTES.adjustment}/${id}`. */
   adjustment: "/adjustment",
   settings: "/settings",
+  /** Download da evidência de uma solicitação de ajuste: `${ROUTES.evidence}/${id}`. */
+  evidence: "/evidencias",
   rhHome: "/rh",
   rhAdjustments: "/rh/ajustes",
   rhRecords: "/rh/registros",
@@ -34,6 +36,8 @@ export const ROUTE_ACCESS: Readonly<Record<string, readonly Perfil[]>> = {
   [ROUTES.receipts]: COLABORADOR,
   [ROUTES.adjustment]: COLABORADOR,
   [ROUTES.settings]: PERFIS,
+  // O colaborador baixa a própria evidência; o RH, a de quem pediu o ajuste.
+  [ROUTES.evidence]: ["COLABORADOR", "RH"],
   [ROUTES.rhHome]: ["RH"],
   [ROUTES.adminHome]: ["ADMIN"],
 };
