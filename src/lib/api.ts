@@ -106,6 +106,22 @@ export type AjusteRH = SolicitacaoAjuste & {
 
 export type RespostaAjustesRH = { total: number; ajustes: AjusteRH[] };
 
+/** Resposta de GET /rh/ajustes/:id: a batida original com o que o RH precisa para decidir. */
+export type AjusteRHDetalhado = Omit<AjusteRH, "registro"> & {
+  registro:
+    | (RegistroDoAjuste & {
+        latitude: number;
+        longitude: number;
+        precisao_metros: number | null;
+        perimetro_versao: number;
+        fuso_horario: string;
+        comprovante: { status: StatusComprovante; emitido_em: string | null } | null;
+      })
+    | null;
+  /** Retificação criada na aprovação; null enquanto não houver. */
+  retificacao_id: number | null;
+};
+
 /** Item de GET /rh/pontos (mais recente primeiro). */
 export type RegistroRH = {
   id: number;

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { apiFetch, type RegistroRH, type RespostaAjustesRH, type RespostaPontosRH, type StatusAjuste } from "@/lib/api";
+import { apiFetch, type AjusteRHDetalhado, type RegistroRH, type RespostaAjustesRH, type RespostaPontosRH, type StatusAjuste } from "@/lib/api";
 import { diasSemSaida } from "@/lib/historico";
 import { PERIMETRO } from "@/lib/perimetro";
 import { ROUTES } from "@/lib/routes";
@@ -28,6 +28,21 @@ export const buscarAjustesRH = cache(async (status?: StatusAjuste) => {
   const { ajustes } = (await resposta.json()) as RespostaAjustesRH;
   return ajustes;
 });
+
+/** Uma solicitação com os dados completos para a decisão (GET /rh/ajustes/:id); undefined se não existir. */
+export async function buscarAjusteRH(id: number) {
+  await exigirPerfil("RH");
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  const resposta = await apiFetch(`/rh/ajustes/${id}`, {}, token);
+  if (resposta.status === 401) redirect(ROUTES.login);
+  if (resposta.status === 403) redirect(ROUTES.home);
+  if (resposta.status === 404) return undefined;
+  if (!resposta.ok) throw new Error("Falha ao carregar a solicitação de ajuste");
+
+  return (await resposta.json()) as AjusteRHDetalhado;
+}
 
 /** Instante ISO → "17:45" no fuso da unidade. */
 export function horaDaUnidade(instante: string) {
