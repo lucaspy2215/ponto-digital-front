@@ -16,6 +16,7 @@ export const ROUTES = {
   adminAccounts: "/admin/contas",
   adminNewAccount: "/admin/contas/novo",
   adminPerimeter: "/admin/perimetro",
+  adminNewPerimeter: "/admin/perimetro/nova",
 } as const;
 
 export type Perfil = "COLABORADOR" | "RH" | "ADMIN";

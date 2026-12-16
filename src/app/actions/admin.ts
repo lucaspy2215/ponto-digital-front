@@ -139,3 +139,68 @@ export async function redefinirSenhaDoVinculo(
   if (erro) return { mensagemErro: erro };
   return { sucesso: "Senha redefinida. Informe a nova senha ao colaborador." };
 }
+
+export type CampoPerimetro = "latitude_centro" | "longitude_centro" | "raio_metros";
+
+export type ResultadoPerimetro = { mensagemErro?: string; campo?: CampoPerimetro };
+
+const CAMPOS_PERIMETRO: readonly CampoPerimetro[] = ["latitude_centro", "longitude_centro", "raio_metros"];
+
+// Mesmos limites da API (PUT /admin/unidades/:id/perimetro).
+const RAIO_MIN = 10;
+const RAIO_MAX = 10_000;
+
+/** Lê um número do formulário; aceita vírgula decimal. */
+function lerNumero(formData: FormData, campo: string) {
+  const texto = String(formData.get(campo) ?? "").trim().replace(",", ".");
+  return texto === "" ? NaN : Number(texto);
+}
+
+/**
+ * Publica uma nova versão do perímetro da unidade (PUT /admin/unidades/:id/perimetro).
+ * A API ativa a versão na hora (não há fluxo de aprovação), guarda a anterior e registra na auditoria.
+ */
+export async function publicarPerimetro(_anterior: ResultadoPerimetro, formData: FormData): Promise<ResultadoPerimetro> {
+  const unidadeId = lerId(formData);
+  const latitude = lerNumero(formData, "latitude_centro");
+  const longitude = lerNumero(formData, "longitude_centro");
+  const raio = lerNumero(formData, "raio_metros");
+
+  if (!unidadeId) return { mensagemErro: "Unidade inválida." };
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+    return { mensagemErro: "A latitude deve estar entre -90 e 90.", campo: "latitude_centro" };
+  }
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    return { mensagemErro: "A longitude deve estar entre -180 e 180.", campo: "longitude_centro" };
+  }
+  if (!Number.isInteger(raio) || raio < RAIO_MIN || raio > RAIO_MAX) {
+    return { mensagemErro: `O raio deve ser um número inteiro de ${RAIO_MIN} a ${RAIO_MAX} metros.`, campo: "raio_metros" };
+  }
+
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  let resposta: Response;
+  try {
+    resposta = await apiFetch(
+      `/admin/unidades/${unidadeId}/perimetro`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ latitude_centro: latitude, longitude_centro: longitude, raio_metros: raio }),
+      },
+      token,
+    );
+  } catch {
+    return { mensagemErro: "Não foi possível conectar ao servidor. Tente novamente." };
+  }
+
+  if (resposta.status === 401) redirect(ROUTES.login);
+
+  if (!resposta.ok) {
+    const erro = (await resposta.json().catch(() => null)) as ErroApi | null;
+    const campo = CAMPOS_PERIMETRO.find((c) => c === erro?.detalhes?.campo);
+    return { mensagemErro: erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde.", campo };
+  }
+
+  redirect(ROUTES.adminPerimeter);
+}
