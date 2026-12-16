@@ -21,8 +21,8 @@ export type Perfil = "COLABORADOR" | "RH" | "ADMIN";
 
 export const PERFIS: readonly Perfil[] = ["COLABORADOR", "RH", "ADMIN"];
 
-// ADMIN ainda usa as telas do colaborador (ver rotaInicialDoPerfil).
-const COLABORADOR: readonly Perfil[] = ["COLABORADOR", "ADMIN"];
+// Só o colaborador bate ponto, abre comprovante e pede ajuste (UC02, UC04, UC05).
+const COLABORADOR: readonly Perfil[] = ["COLABORADOR"];
 
 /** Rotas que exigem sessão e os perfis que podem abri-las (verificadas no proxy). Vale para as sub-rotas. */
 export const ROUTE_ACCESS: Readonly<Record<string, readonly Perfil[]>> = {
