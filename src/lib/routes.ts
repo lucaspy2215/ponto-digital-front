@@ -17,8 +17,32 @@ export const ROUTES = {
   adminPerimeter: "/admin/perimetro",
 } as const;
 
-/** Rotas que exigem sessão (verificadas no proxy). */
-export const PROTECTED_ROUTES = [ROUTES.home, ROUTES.timeClock, ROUTES.history, ROUTES.receipts, ROUTES.adjustment, ROUTES.settings, ROUTES.rhHome, ROUTES.adminHome];
+export type Perfil = "COLABORADOR" | "RH" | "ADMIN";
+
+export const PERFIS: readonly Perfil[] = ["COLABORADOR", "RH", "ADMIN"];
+
+// ADMIN ainda usa as telas do colaborador (ver rotaInicialDoPerfil).
+const COLABORADOR: readonly Perfil[] = ["COLABORADOR", "ADMIN"];
+
+/** Rotas que exigem sessão e os perfis que podem abri-las (verificadas no proxy). Vale para as sub-rotas. */
+export const ROUTE_ACCESS: Readonly<Record<string, readonly Perfil[]>> = {
+  [ROUTES.home]: COLABORADOR,
+  [ROUTES.timeClock]: COLABORADOR,
+  [ROUTES.history]: COLABORADOR,
+  [ROUTES.receipts]: COLABORADOR,
+  [ROUTES.adjustment]: COLABORADOR,
+  [ROUTES.settings]: PERFIS,
+  [ROUTES.rhHome]: ["RH"],
+  [ROUTES.adminHome]: ["ADMIN"],
+};
+
+export const PROTECTED_ROUTES = Object.keys(ROUTE_ACCESS);
+
+/** Perfis permitidos no caminho, ou `undefined` se a rota for pública. */
+export function perfisDaRota(pathname: string) {
+  const rota = PROTECTED_ROUTES.find((r) => pathname === r || pathname.startsWith(`${r}/`));
+  return rota ? ROUTE_ACCESS[rota] : undefined;
+}
 
 export type NavItem = { label: string; href: string };
 
