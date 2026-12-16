@@ -33,7 +33,6 @@ export default function SettingsPage() {
 
       <SettingsGroup title="Dados e privacidade" className="mt-6">
         <SettingsRow label="Retenção">A definir</SettingsRow>
-        <SettingsRow label="Exportar registros">PDF e CSV</SettingsRow>
       </SettingsGroup>
 
       <Suspense>
@@ -60,7 +59,7 @@ async function AreaAutorizada() {
   return versao ? `Ativa · versão ${versao}` : "Ativa";
 }
 
-/** Só para o perfil RH (a API de análise de ajustes é exclusiva dele). */
+/** Só para o perfil RH (as APIs de análise de ajustes e de exportação são exclusivas dele). */
 async function AreaDoRh() {
   const { usuario } = await buscarUsuarioLogado();
   if (usuario.perfil !== "RH") return null;
@@ -70,6 +69,10 @@ async function AreaDoRh() {
     <SettingsGroup title="Área do RH" className="mt-6">
       <SettingsRow label="Análise de ajustes" href={ROUTES.rhAdjustments}>
         {pendentes === null ? "—" : `${pendentes} ${pendentes === 1 ? "pendente" : "pendentes"}`}
+      </SettingsRow>
+      {/* A exportação (CSV) é exclusiva do RH e fica em Consultar registros. */}
+      <SettingsRow label="Exportar registros" href={ROUTES.rhRecords}>
+        CSV
       </SettingsRow>
     </SettingsGroup>
   );
