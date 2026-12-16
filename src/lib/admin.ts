@@ -1,0 +1,65 @@
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { apiFetch, type Perfil, type RespostaUsuarios, type VersaoPerimetro } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
+import { lerToken } from "@/lib/session";
+
+export type FiltrosContas = { busca?: string; perfil?: Perfil; ativo?: boolean };
+
+export function lerPerfil(valor: unknown): Perfil | undefined {
+  return valor === "COLABORADOR" || valor === "RH" || valor === "ADMIN" ? valor : undefined;
+}
+
+/** "ativas" → true, "desativadas" → false, outro → sem filtro. */
+export function lerSituacaoDaConta(valor: unknown) {
+  if (valor === "ativas") return true;
+  if (valor === "desativadas") return false;
+  return undefined;
+}
+
+/** Contas cadastradas (GET /admin/usuarios). Busca aceita parte do nome ou da matrícula. */
+export async function buscarContas({ busca, perfil, ativo }: FiltrosContas) {
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  const filtros = new URLSearchParams();
+  if (busca) filtros.set("busca", busca);
+  if (perfil) filtros.set("perfil", perfil);
+  if (ativo !== undefined) filtros.set("ativo", String(ativo));
+
+  const resposta = await apiFetch(`/admin/usuarios?${filtros}`, {}, token);
+  if (resposta.status === 401) redirect(ROUTES.login);
+  if (!resposta.ok) throw new Error("Falha ao carregar as contas");
+
+  const { usuarios } = (await resposta.json()) as RespostaUsuarios;
+  return usuarios;
+}
+
+async function consultarAdmin<T>(caminho: string): Promise<T> {
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  const resposta = await apiFetch(caminho, {}, token);
+  if (resposta.status === 401) redirect(ROUTES.login);
+  if (!resposta.ok) throw new Error(`Falha ao consultar ${caminho}`);
+  return (await resposta.json()) as T;
+}
+
+/**
+ * Versão vigente do perímetro da unidade do usuário logado; null se a unidade não tiver perímetro ativo.
+ * O vigente dá a unidade; a lista de versões traz o nome da unidade e a data de criação.
+ * Em cache() para a tela usar a mesma resposta em vários componentes.
+ */
+export const buscarPerimetroVigente = cache(async () => {
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  const resposta = await apiFetch("/admin/perimetro/vigente", {}, token);
+  if (resposta.status === 401) redirect(ROUTES.login);
+  if (resposta.status === 404) return null;
+  if (!resposta.ok) throw new Error("Falha ao carregar o perímetro vigente");
+  const { unidade_id } = (await resposta.json()) as { unidade_id: number };
+
+  const { versoes } = await consultarAdmin<{ versoes: VersaoPerimetro[] }>(`/admin/unidades/${unidade_id}/versoes`);
+  return versoes.find((versao) => versao.vigente) ?? null;
+});

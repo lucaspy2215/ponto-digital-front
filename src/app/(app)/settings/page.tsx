@@ -7,6 +7,7 @@ import { SettingsGroup } from "@/components/ui/SettingsGroup";
 import { SettingsRow } from "@/components/ui/SettingsRow";
 import { buscarVersaoDoPerimetro, contarAjustesPendentes } from "@/lib/configuracoes";
 import { AMOSTRA_MAXIMA_SEGUNDOS, PRECISAO_MAXIMA_METROS } from "@/lib/perimetro";
+import { ROUTES } from "@/lib/routes";
 import { buscarUsuarioLogado } from "@/lib/usuario";
 
 // Tela comum a todos os perfis (COLABORADOR, RH e ADMIN); o que é de um perfil só aparece para ele.
@@ -67,7 +68,7 @@ async function AreaDoRh() {
   const pendentes = await contarAjustesPendentes();
   return (
     <SettingsGroup title="Área do RH" className="mt-6">
-      <SettingsRow label="Análise de ajustes">
+      <SettingsRow label="Análise de ajustes" href={ROUTES.rhAdjustments}>
         {pendentes === null ? "—" : `${pendentes} ${pendentes === 1 ? "pendente" : "pendentes"}`}
       </SettingsRow>
     </SettingsGroup>

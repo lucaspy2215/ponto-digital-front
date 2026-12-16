@@ -28,3 +28,9 @@ export async function contarAjustesPendentes() {
   const resposta = await consultar<{ total: number }>("/rh/ajustes?status=PENDENTE");
   return resposta?.total ?? null;
 }
+
+/** Quantidade de contas ativas (GET /admin/usuarios?ativo=true; ADMIN e RH têm acesso). */
+export async function contarContasAtivas() {
+  const resposta = await consultar<{ total: number }>("/admin/usuarios?ativo=true");
+  return resposta?.total ?? null;
+}

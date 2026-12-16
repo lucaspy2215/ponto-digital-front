@@ -1,18 +1,9 @@
-import Link from "next/link";
 import { LoginForm } from "@/components/LoginForm";
-import { ROUTES } from "@/lib/routes";
 
 export default function LoginPage() {
   return (
     <main className="mx-auto min-h-screen w-full max-w-md bg-green-light">
-      <header className="bg-green-dark px-6 pb-24 pt-8 text-white">
-        <Link
-          href={ROUTES.entry}
-          aria-label="Voltar para a escolha de perfil"
-          className="mb-8 flex size-12 items-center justify-center rounded-xl bg-white/15 text-2xl font-bold text-white transition-colors active:bg-white/25"
-        >
-          <span aria-hidden="true">‹</span>
-        </Link>
+      <header className="bg-green-dark px-6 pb-24 pt-24 text-white">
         <div className="mb-6 flex size-16 items-center justify-center rounded-2xl bg-white text-2xl font-bold text-green-dark">
           PU
         </div>

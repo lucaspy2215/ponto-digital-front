@@ -1,15 +1,41 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { PROTECTED_ROUTES, ROUTES } from "@/lib/routes";
+import { PERFIS, ROUTES, perfisDaRota, rotaInicialDoPerfil, type Perfil } from "@/lib/routes";
 
 const SESSION_COOKIE = "session";
 
-// Checagem otimista (só presença do cookie). A validação real do token é feita pela API em /auth/me.
-export default function proxy(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-  const temSessao = Boolean(req.cookies.get(SESSION_COOKIE)?.value);
+/**
+ * Lê o perfil do JWT sem validar a assinatura (o segredo fica só na API).
+ * Retorna `null` se o token estiver malformado, expirado ou com perfil desconhecido.
+ */
+function perfilDoToken(token: string): Perfil | null {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as {
+      perfil?: unknown;
+      exp?: unknown;
+    };
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) return null;
+    return PERFIS.find((p) => p === payload.perfil) ?? null;
+  } catch {
+    return null;
+  }
+}
 
-  if (PROTECTED_ROUTES.some((rota) => pathname.startsWith(rota)) && !temSessao) {
-    return NextResponse.redirect(new URL(ROUTES.login, req.nextUrl));
+// Checagem otimista: barra a navegação por perfil, mas quem garante o acesso aos dados é a API (token validado nela).
+export default function proxy(req: NextRequest) {
+  const perfis = perfisDaRota(req.nextUrl.pathname);
+  if (!perfis) return NextResponse.next();
+
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  const perfil = token ? perfilDoToken(token) : null;
+
+  if (!perfil) {
+    const resposta = NextResponse.redirect(new URL(ROUTES.login, req.nextUrl));
+    if (token) resposta.cookies.delete(SESSION_COOKIE);
+    return resposta;
+  }
+
+  if (!perfis.includes(perfil)) {
+    return NextResponse.redirect(new URL(rotaInicialDoPerfil(perfil), req.nextUrl));
   }
   return NextResponse.next();
 }

@@ -100,3 +100,33 @@ export type RegistroRH = {
 };
 
 export type RespostaPontosRH = { total: number; registros: RegistroRH[] };
+
+export type Perfil = "COLABORADOR" | "RH" | "ADMIN";
+
+/** Item de GET /admin/usuarios. */
+export type UsuarioAdmin = {
+  id: number;
+  matricula: string;
+  nome: string;
+  perfil: Perfil;
+  cargo: string | null;
+  unidade_id: number;
+  unidade_nome: string;
+  ativo: boolean;
+  created_at: string;
+};
+
+export type RespostaUsuarios = { total: number; usuarios: UsuarioAdmin[] };
+
+/** Versão do perímetro de uma unidade (GET /admin/unidades/:id/versoes). */
+export type VersaoPerimetro = {
+  id: number;
+  nome: string;
+  fuso_horario: string;
+  latitude_centro: number;
+  longitude_centro: number;
+  raio_metros: number;
+  versao: number;
+  vigente: boolean;
+  created_at: string;
+};

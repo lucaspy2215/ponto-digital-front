@@ -18,6 +18,12 @@ export async function buscarMeusAjustes() {
   return ajustes;
 }
 
+/** Uma solicitação do usuário logado; undefined se não existir ou for de outra pessoa. A API não tem rota de detalhe. */
+export async function buscarMinhaSolicitacao(id: number) {
+  const ajustes = await buscarMeusAjustes();
+  return ajustes.find((ajuste) => ajuste.id === id);
+}
+
 /**
  * Data ("yyyy-MM-dd") e hora ("HH:mm") no fuso da unidade → ISO com o deslocamento do fuso
  * (ex.: "2026-12-01T08:00:00-03:00"), formato que a API exige para não confundir com UTC.
