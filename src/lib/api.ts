@@ -100,3 +100,20 @@ export type RegistroRH = {
 };
 
 export type RespostaPontosRH = { total: number; registros: RegistroRH[] };
+
+export type Perfil = "COLABORADOR" | "RH" | "ADMIN";
+
+/** Item de GET /admin/usuarios. */
+export type UsuarioAdmin = {
+  id: number;
+  matricula: string;
+  nome: string;
+  perfil: Perfil;
+  cargo: string | null;
+  unidade_id: number;
+  unidade_nome: string;
+  ativo: boolean;
+  created_at: string;
+};
+
+export type RespostaUsuarios = { total: number; usuarios: UsuarioAdmin[] };
