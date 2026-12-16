@@ -1,6 +1,14 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { apiFetch, type AjusteRHDetalhado, type RegistroRH, type RespostaAjustesRH, type RespostaPontosRH, type StatusAjuste } from "@/lib/api";
+import {
+  apiFetch,
+  type AjusteRHDetalhado,
+  type RegistroRH,
+  type RespostaAjustesRH,
+  type RespostaPontosRH,
+  type RespostaUsuarios,
+  type StatusAjuste,
+} from "@/lib/api";
 import { diasSemSaida } from "@/lib/historico";
 import { PERIMETRO } from "@/lib/perimetro";
 import { ROUTES } from "@/lib/routes";
@@ -62,8 +70,8 @@ export function diaDaSemanaEMesDaUnidade(instante: string) {
   return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${diaMes}`;
 }
 
-/** Situação de um colaborador no período, pela quantidade de ocorrências. */
-export type SituacaoColaborador = "EM_DIA" | "ATENCAO" | "REVISAR";
+/** Situação de um colaborador no período: pelas ocorrências, ou SEM_DADOS quando não bateu ponto. */
+export type SituacaoColaborador = "EM_DIA" | "ATENCAO" | "REVISAR" | "SEM_DADOS";
 
 /** A partir desta quantidade de ocorrências no período, o colaborador fica em "Revisar". */
 const OCORRENCIAS_PARA_REVISAR = 3;
@@ -73,12 +81,22 @@ export type ResumoColaborador = {
   nome: string;
   batidas: number;
   ocorrencias: number;
+  ajustesAbertos: number;
   situacao: SituacaoColaborador;
+};
+
+/** Item de GET /rh/pontos/resumo. */
+type ResumoApi = {
+  colaborador_id: number;
+  matricula: string;
+  nome: string;
+  total_registros: number;
+  ajustes_abertos: number;
 };
 
 /**
  * Filtros da consulta do RH: mês ("yyyy-MM") e busca livre.
- * Busca só com dígitos vai como matrícula (exata); qualquer outra, como parte do nome.
+ * Busca só com dígitos vai como (parte da) matrícula; qualquer outra, como parte do nome.
  */
 export function montarFiltrosRH(mes: string, busca?: string) {
   const [ano, numero] = mes.split("-").map(Number);
@@ -90,44 +108,62 @@ export function montarFiltrosRH(mes: string, busca?: string) {
   return filtros;
 }
 
-/** Batidas das pessoas do escopo do RH (GET /rh/pontos). */
-export async function buscarRegistrosRH(filtros: URLSearchParams) {
-  // A API também libera /rh/pontos para ADMIN, mas esta consulta é tela do RH.
-  await exigirPerfil("RH");
+/** GET autenticado de uma consulta do RH; sem sessão volta ao login e outro perfil vai para o próprio início. */
+async function consultarRH<T>(caminho: string) {
   const token = await lerToken();
   if (!token) redirect(ROUTES.login);
 
-  const resposta = await apiFetch(`/rh/pontos?${filtros}`, {}, token);
+  const resposta = await apiFetch(caminho, {}, token);
   if (resposta.status === 401) redirect(ROUTES.login);
   if (resposta.status === 403) redirect(ROUTES.home);
   if (!resposta.ok) throw new Error("Falha ao carregar os registros");
-
-  const { registros } = (await resposta.json()) as RespostaPontosRH;
-  return registros;
+  return (await resposta.json()) as T;
 }
 
 /**
- * Agrupa as batidas por colaborador (ordem alfabética).
- * Ocorrência = dia sem saída, mesma regra do Histórico do colaborador.
+ * Resumo por colaborador no período (ordem alfabética), incluindo quem não bateu ponto ("Sem dados").
+ * - Contagens e ajustes abertos: GET /rh/pontos/resumo?incluirSemBatida=true.
+ * - Ocorrências (dias sem saída, mesma regra do Histórico): calculadas a partir de GET /rh/pontos.
+ * - O resumo da API também traz contas de RH e Admin sem batida: ficam só as de COLABORADOR (GET /admin/usuarios).
  */
-export function resumirPorColaborador(registros: RegistroRH[]): ResumoColaborador[] {
-  const porMatricula = new Map<string, RegistroRH[]>();
-  for (const registro of registros) {
-    const lista = porMatricula.get(registro.colaborador_matricula) ?? [];
+export async function buscarResumoRH(filtros: URLSearchParams) {
+  // A API também libera essas rotas para ADMIN, mas esta consulta é tela do RH.
+  await exigirPerfil("RH");
+  const comSemBatida = new URLSearchParams(filtros);
+  comSemBatida.set("incluirSemBatida", "true");
+
+  const [resumo, pontos, contas] = await Promise.all([
+    consultarRH<{ colaboradores: ResumoApi[] }>(`/rh/pontos/resumo?${comSemBatida}`),
+    consultarRH<RespostaPontosRH>(`/rh/pontos?${filtros}`),
+    consultarRH<RespostaUsuarios>("/admin/usuarios?perfil=COLABORADOR"),
+  ]);
+
+  const colaboradores = new Set(contas.usuarios.map((conta) => conta.id));
+  const batidasPorMatricula = new Map<string, RegistroRH[]>();
+  for (const registro of pontos.registros) {
+    const lista = batidasPorMatricula.get(registro.colaborador_matricula) ?? [];
     lista.push(registro);
-    porMatricula.set(registro.colaborador_matricula, lista);
+    batidasPorMatricula.set(registro.colaborador_matricula, lista);
   }
 
-  return [...porMatricula.values()]
-    .map((batidas) => {
-      const ocorrencias = diasSemSaida(batidas).size;
+  return resumo.colaboradores
+    .filter((item) => item.total_registros > 0 || colaboradores.has(item.colaborador_id))
+    .map((item): ResumoColaborador => {
+      const ocorrencias = diasSemSaida(batidasPorMatricula.get(item.matricula) ?? []).size;
       const situacao: SituacaoColaborador =
-        ocorrencias === 0 ? "EM_DIA" : ocorrencias < OCORRENCIAS_PARA_REVISAR ? "ATENCAO" : "REVISAR";
+        item.total_registros === 0
+          ? "SEM_DADOS"
+          : ocorrencias === 0
+            ? "EM_DIA"
+            : ocorrencias < OCORRENCIAS_PARA_REVISAR
+              ? "ATENCAO"
+              : "REVISAR";
       return {
-        matricula: batidas[0].colaborador_matricula,
-        nome: batidas[0].colaborador_nome,
-        batidas: batidas.length,
+        matricula: item.matricula,
+        nome: item.nome,
+        batidas: item.total_registros,
         ocorrencias,
+        ajustesAbertos: item.ajustes_abertos,
         situacao,
       };
     })
@@ -135,5 +171,5 @@ export function resumirPorColaborador(registros: RegistroRH[]): ResumoColaborado
 }
 
 export function lerSituacao(valor: unknown): SituacaoColaborador | undefined {
-  return valor === "EM_DIA" || valor === "ATENCAO" || valor === "REVISAR" ? valor : undefined;
+  return valor === "EM_DIA" || valor === "ATENCAO" || valor === "REVISAR" || valor === "SEM_DADOS" ? valor : undefined;
 }
