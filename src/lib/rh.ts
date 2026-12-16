@@ -26,6 +26,15 @@ export const buscarAjustesRH = cache(async (status?: StatusAjuste) => {
   return ajustes;
 });
 
+/** Instante ISO → "17:45" no fuso da unidade. */
+export function horaDaUnidade(instante: string) {
+  return new Date(instante).toLocaleTimeString("pt-BR", {
+    timeZone: PERIMETRO.fusoHorario,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** Instante ISO → "Sex 27/11" no fuso da unidade. */
 export function diaDaSemanaEMesDaUnidade(instante: string) {
   const data = new Date(instante);
