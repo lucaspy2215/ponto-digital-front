@@ -4,10 +4,12 @@ import { useId, type ComponentProps } from "react";
 
 type InputProps = ComponentProps<"input"> & {
   label: string;
+  /** Esconde o rótulo na tela (continua acessível a leitores de tela). */
+  hideLabel?: boolean;
   error?: string;
 };
 
-export function Input({ label, error, id, className = "", ...props }: InputProps) {
+export function Input({ label, hideLabel = false, error, id, className = "", ...props }: InputProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const hasError = Boolean(error);
@@ -15,7 +17,7 @@ export function Input({ label, error, id, className = "", ...props }: InputProps
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-sm font-semibold uppercase text-gray-500">
+      <label htmlFor={inputId} className={hideLabel ? "sr-only" : "text-sm font-semibold uppercase text-gray-500"}>
         {label}
       </label>
 

@@ -1,0 +1,48 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { apiFetch, type ErroApi } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
+import { lerToken } from "@/lib/session";
+
+export type ResultadoAnalise = { mensagemErro?: string };
+
+/**
+ * Aprova ou rejeita uma solicitação de ajuste (PATCH /rh/ajustes/:id/analisar).
+ * Rejeição exige motivo. Em caso de sucesso, abre a solicitação na aba "Decididos".
+ */
+export async function analisarAjuste(
+  _anterior: ResultadoAnalise,
+  formData: FormData,
+): Promise<ResultadoAnalise> {
+  const id = Number(formData.get("id"));
+  const decisao = formData.get("decisao");
+  const motivo = String(formData.get("motivo") ?? "").trim();
+
+  if (!Number.isInteger(id) || id <= 0) return { mensagemErro: "Solicitação inválida." };
+  if (decisao !== "APROVADA" && decisao !== "REJEITADA") return { mensagemErro: "Escolha aprovar ou rejeitar." };
+  if (decisao === "REJEITADA" && !motivo) return { mensagemErro: "Informe o motivo da rejeição." };
+
+  const token = await lerToken();
+  if (!token) redirect(ROUTES.login);
+
+  let resposta: Response;
+  try {
+    resposta = await apiFetch(
+      `/rh/ajustes/${id}/analisar`,
+      { method: "PATCH", body: JSON.stringify({ decisao, motivo_decisao: motivo || null }) },
+      token,
+    );
+  } catch {
+    return { mensagemErro: "Não foi possível conectar ao servidor. Tente novamente." };
+  }
+
+  if (resposta.status === 401) redirect(ROUTES.login);
+
+  if (!resposta.ok) {
+    const erro = (await resposta.json().catch(() => null)) as ErroApi | null;
+    return { mensagemErro: erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde." };
+  }
+
+  redirect(`${ROUTES.rhAdjustments}?aba=decididos&id=${id}`);
+}

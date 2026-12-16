@@ -83,17 +83,16 @@ async function consultarHistorico(filtros: URLSearchParams) {
  * jornada incompleta vira ocorrência para o RH e o horário não é preenchido automaticamente.
  */
 export function montarItensDoHistorico(registros: RegistroHistorico[]): ItemHistorico[] {
-  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: PERIMETRO.fusoHorario });
+  const semSaida = diasSemSaida(registros);
   const itens: ItemHistorico[] = [];
   const diasVistos = new Set<string>();
 
   for (const registro of registros) {
     const [data, hora] = registro.horario_local.split(" ");
 
-    // A lista vem do mais recente: o primeiro registro de cada dia é a última batida dele.
     if (!diasVistos.has(data)) {
       diasVistos.add(data);
-      if (registro.tipo === "ENTRADA" && data !== hoje) {
+      if (semSaida.has(data)) {
         itens.push({ chave: `ausente-${data}`, tipo: "SAIDA", data, hora: null });
       }
     }
@@ -102,6 +101,26 @@ export function montarItensDoHistorico(registros: RegistroHistorico[]): ItemHist
   }
 
   return itens;
+}
+
+/**
+ * Dias ("dd/MM/yyyy") anteriores a hoje cuja última batida é uma entrada: jornada incompleta.
+ * Espera as batidas de uma pessoa, da mais recente para a mais antiga.
+ */
+export function diasSemSaida(registros: Pick<RegistroHistorico, "tipo" | "horario_local">[]) {
+  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: PERIMETRO.fusoHorario });
+  const diasVistos = new Set<string>();
+  const semSaida = new Set<string>();
+
+  for (const registro of registros) {
+    const [data] = registro.horario_local.split(" ");
+    // O primeiro registro de cada dia é a última batida dele.
+    if (diasVistos.has(data)) continue;
+    diasVistos.add(data);
+    if (registro.tipo === "ENTRADA" && data !== hoje) semSaida.add(data);
+  }
+
+  return semSaida;
 }
 
 /** "01/12/2026" → "Ter, 01/12" */
