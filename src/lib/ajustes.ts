@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { apiFetch, type RespostaMeusAjustes } from "@/lib/api";
+import { apiFetch, type RespostaMeusAjustes, type StatusAjuste } from "@/lib/api";
 import { PERIMETRO } from "@/lib/perimetro";
 import { ROUTES } from "@/lib/routes";
 import { lerToken } from "@/lib/session";
@@ -40,6 +40,11 @@ export function horarioDaUnidadeParaIso(data: string, hora: string) {
 /** Instante ISO → "dd/MM" no fuso da unidade. */
 export function diaEMesDaUnidade(instante: string) {
   return new Date(instante).toLocaleDateString("pt-BR", { timeZone: PERIMETRO.fusoHorario, day: "2-digit", month: "2-digit" });
+}
+
+/** Ainda sem decisão do RH: pendente ou em análise. */
+export function estaEmAberto(status: StatusAjuste) {
+  return status === "PENDENTE" || status === "EM_ANALISE";
 }
 
 /** 7 → "SOL-0007" */

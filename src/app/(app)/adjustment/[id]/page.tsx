@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { buttonStyles } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Timeline } from "@/components/ui/Timeline";
-import { buscarMinhaSolicitacao, codigoDaSolicitacao, diaEMesDaUnidade } from "@/lib/ajustes";
+import { buscarMinhaSolicitacao, codigoDaSolicitacao, diaEMesDaUnidade, estaEmAberto } from "@/lib/ajustes";
 import type { SolicitacaoAjuste, TipoBatida } from "@/lib/api";
 import { horaDaUnidade } from "@/lib/rh";
 import { ROUTES } from "@/lib/routes";
@@ -66,7 +66,7 @@ async function Solicitacao({ params }: Pick<PageProps<"/adjustment/[id]">, "para
 }
 
 function montarEtapas({ status, criado_em, analisado_em, motivo_decisao }: SolicitacaoAjuste) {
-  const pendente = status === "PENDENTE";
+  const pendente = estaEmAberto(status);
   const decisao = status === "APROVADA" ? "Aprovada" : "Rejeitada";
   const quando = analisado_em ? ` · ${diaEMesDaUnidade(analisado_em)} · ${horaDaUnidade(analisado_em)}` : "";
 
@@ -74,7 +74,7 @@ function montarEtapas({ status, criado_em, analisado_em, motivo_decisao }: Solic
     { title: "Enviada", description: `${diaEMesDaUnidade(criado_em)} · ${horaDaUnidade(criado_em)}`, state: "done" as const },
     {
       title: "Em análise pelo RH",
-      description: pendente ? "aguardando decisão" : "concluída",
+      description: status === "PENDENTE" ? "aguardando o RH" : status === "EM_ANALISE" ? "em andamento" : "concluída",
       state: pendente ? ("current" as const) : ("done" as const),
     },
     pendente

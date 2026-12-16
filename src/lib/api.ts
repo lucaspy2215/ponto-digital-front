@@ -58,7 +58,8 @@ export type RegistroHistorico = {
 
 export type RespostaHistorico = { total: number; registros: RegistroHistorico[] };
 
-export type StatusAjuste = "PENDENTE" | "APROVADA" | "REJEITADA";
+/** EM_ANALISE: o RH assumiu a solicitação e ainda não decidiu. */
+export type StatusAjuste = "PENDENTE" | "EM_ANALISE" | "APROVADA" | "REJEITADA";
 
 /** Item de GET /ajustes/minhas (mais recente primeiro) e resposta de POST /ajustes. */
 export type SolicitacaoAjuste = {

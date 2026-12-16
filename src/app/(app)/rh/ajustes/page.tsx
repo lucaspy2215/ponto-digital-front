@@ -5,7 +5,7 @@ import { AdjustmentTabs, type AbaAjustes } from "@/components/AdjustmentTabs";
 import { DetailsCard } from "@/components/ui/DetailsCard";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RecordCard } from "@/components/ui/RecordCard";
-import { codigoDaSolicitacao, diaEMesDaUnidade } from "@/lib/ajustes";
+import { codigoDaSolicitacao, diaEMesDaUnidade, estaEmAberto } from "@/lib/ajustes";
 import type { AjusteRH, StatusAjuste, TipoBatida } from "@/lib/api";
 import { buscarAjustesRH, horaDaUnidade } from "@/lib/rh";
 import { ROUTES } from "@/lib/routes";
@@ -14,6 +14,7 @@ import { buscarUsuarioLogado } from "@/lib/usuario";
 const TIPO_BATIDA: Record<TipoBatida, string> = { ENTRADA: "Entrada", SAIDA: "Saída" };
 const SITUACAO: Record<StatusAjuste, { texto: string; variant: "warning" | "success" | "error" }> = {
   PENDENTE: { texto: "Aguardando", variant: "warning" },
+  EM_ANALISE: { texto: "Em análise", variant: "warning" },
   APROVADA: { texto: "Aprovada", variant: "success" },
   REJEITADA: { texto: "Rejeitada", variant: "error" },
 };
@@ -48,8 +49,8 @@ async function Analise({ searchParams }: Pick<PageProps<"/rh/ajustes">, "searchP
   const aba: AbaAjustes = parametros.aba === "decididos" ? "decididos" : "pendentes";
 
   const todos = await buscarAjustesRH();
-  const pendentes = todos.filter((ajuste) => ajuste.status === "PENDENTE");
-  const lista = aba === "pendentes" ? pendentes : todos.filter((ajuste) => ajuste.status !== "PENDENTE");
+  const pendentes = todos.filter((ajuste) => estaEmAberto(ajuste.status));
+  const lista = aba === "pendentes" ? pendentes : todos.filter((ajuste) => !estaEmAberto(ajuste.status));
   // Sem ?id= válido na aba, abre a primeira solicitação da lista.
   const selecionado = lista.find((ajuste) => String(ajuste.id) === parametros.id) ?? lista[0];
 
@@ -115,7 +116,7 @@ function Detalhe({ ajuste }: { ajuste: AjusteRH }) {
     { label: "Motivo", value: ajuste.justificativa },
   ];
 
-  if (ajuste.status !== "PENDENTE") {
+  if (!estaEmAberto(ajuste.status)) {
     const quando = ajuste.analisado_em ? ` em ${diaEMesDaUnidade(ajuste.analisado_em)}` : "";
     itens.push({ label: "Decisão", value: `${SITUACAO[ajuste.status].texto}${quando}` });
     if (ajuste.motivo_decisao) itens.push({ label: "Motivo da decisão", value: ajuste.motivo_decisao });
@@ -128,7 +129,7 @@ function Detalhe({ ajuste }: { ajuste: AjusteRH }) {
         header={<h2 className="text-xl font-bold text-gray-900">Detalhe · {codigoDaSolicitacao(ajuste.id)}</h2>}
         items={itens}
       />
-      {ajuste.status === "PENDENTE" && <AdjustmentDecision className="mt-4" id={ajuste.id} />}
+      {estaEmAberto(ajuste.status) && <AdjustmentDecision className="mt-4" id={ajuste.id} />}
     </section>
   );
 }

@@ -3,6 +3,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { HighlightCard } from "@/components/ui/HighlightCard";
 import { RecordCard } from "@/components/ui/RecordCard";
 import { ShortcutCard } from "@/components/ui/ShortcutCard";
+import { estaEmAberto } from "@/lib/ajustes";
 import type { AjusteRH, TipoBatida } from "@/lib/api";
 import { buscarAjustesRH, diaDaSemanaEMesDaUnidade } from "@/lib/rh";
 import { ROUTES } from "@/lib/routes";
@@ -58,7 +59,7 @@ async function Saudacao() {
 }
 
 async function AjustesPendentes() {
-  const pendentes = await buscarAjustesRH("PENDENTE");
+  const pendentes = (await buscarAjustesRH()).filter((ajuste) => estaEmAberto(ajuste.status));
 
   return (
     <HighlightCard
@@ -74,7 +75,9 @@ async function AjustesPendentes() {
 
 // A API ainda não tem ocorrências próprias: mostra as solicitações de ajuste pendentes mais recentes.
 async function OcorrenciasRecentes() {
-  const recentes = (await buscarAjustesRH("PENDENTE")).slice(0, QUANTIDADE_RECENTES);
+  const recentes = (await buscarAjustesRH())
+    .filter((ajuste) => estaEmAberto(ajuste.status))
+    .slice(0, QUANTIDADE_RECENTES);
 
   if (recentes.length === 0) return <p className="text-gray-500">Nenhuma ocorrência em aberto.</p>;
 
@@ -85,7 +88,7 @@ async function OcorrenciasRecentes() {
           <RecordCard
             title={`Ajuste de ${TIPO_BATIDA[ajuste.tipo_evento]} · ${ajuste.colaborador.nome}`}
             description={descreverOcorrencia(ajuste)}
-            badge="Pendente"
+            badge={ajuste.status === "EM_ANALISE" ? "Em análise" : "Pendente"}
             badgeVariant="warning"
           />
         </li>

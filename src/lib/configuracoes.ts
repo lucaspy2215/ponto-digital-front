@@ -23,10 +23,15 @@ export async function buscarVersaoDoPerimetro() {
   return perimetro?.vigente ? perimetro.versao : null;
 }
 
-/** Quantidade de solicitações de ajuste aguardando o RH (só o perfil RH tem acesso). */
+/** Quantidade de solicitações de ajuste sem decisão (pendentes + em análise; só o perfil RH tem acesso). */
 export async function contarAjustesPendentes() {
-  const resposta = await consultar<{ total: number }>("/rh/ajustes?status=PENDENTE");
-  return resposta?.total ?? null;
+  // limite=1: só o total interessa, não a lista.
+  const [pendentes, emAnalise] = await Promise.all([
+    consultar<{ total: number }>("/rh/ajustes?status=PENDENTE&limite=1"),
+    consultar<{ total: number }>("/rh/ajustes?status=EM_ANALISE&limite=1"),
+  ]);
+  if (!pendentes || !emAnalise) return null;
+  return pendentes.total + emAnalise.total;
 }
 
 /** Quantidade de contas ativas (GET /admin/usuarios?ativo=true; ADMIN e RH têm acesso). */
