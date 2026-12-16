@@ -22,6 +22,9 @@ function perfilDoToken(token: string): Perfil | null {
 
 // Checagem otimista: barra a navegação por perfil, mas quem garante o acesso aos dados é a API (token validado nela).
 export default function proxy(req: NextRequest) {
+  // A raiz não tem tela própria: o acesso começa pelo login.
+  if (req.nextUrl.pathname === "/") return NextResponse.redirect(new URL(ROUTES.login, req.nextUrl));
+
   const perfis = perfisDaRota(req.nextUrl.pathname);
   if (!perfis) return NextResponse.next();
 
