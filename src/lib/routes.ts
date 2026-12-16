@@ -1,6 +1,8 @@
 /** Caminhos das telas do app. Use sempre estas constantes em links e redirecionamentos. */
 export const ROUTES = {
-  login: "/",
+  /** Tela de entrada: escolha do perfil. */
+  entry: "/",
+  login: "/login",
   home: "/home",
   timeClock: "/time-clock",
   history: "/history",
