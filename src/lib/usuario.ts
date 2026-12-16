@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { apiFetch, type RespostaMe } from "@/lib/api";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, rotaInicialDoPerfil } from "@/lib/routes";
 import { lerToken } from "@/lib/session";
 
 /**
@@ -18,3 +18,13 @@ export const buscarUsuarioLogado = cache(async () => {
 
   return (await resposta.json()) as RespostaMe;
 });
+
+/**
+ * Garante que o usuário logado tem o perfil da tela; senão, leva para o início do próprio perfil.
+ * Necessário quando a API libera o dado para mais de um perfil (ex.: /admin/usuarios aceita RH).
+ */
+export async function exigirPerfil(perfil: "RH" | "ADMIN") {
+  const dados = await buscarUsuarioLogado();
+  if (dados.usuario.perfil !== perfil) redirect(rotaInicialDoPerfil(dados.usuario.perfil));
+  return dados;
+}
