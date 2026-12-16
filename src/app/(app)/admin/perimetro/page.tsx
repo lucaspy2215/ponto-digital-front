@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { CampusMap } from "@/components/CampusMap";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonStyles } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RecordCard } from "@/components/ui/RecordCard";
 import { buscarPerimetroVigente } from "@/lib/admin";
@@ -53,12 +54,14 @@ export default function AdminPerimeterPage() {
         </Suspense>
       </section>
 
-      {/* Sem rota de simulação nem de aprovação na API: botões desabilitados. */}
+      {/* Sem rota de simulação na API: Testar pontos fica desabilitado. Não há fluxo de aprovação: a nova versão vale na hora. */}
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Button variant="secondary" disabled>
           Testar pontos
         </Button>
-        <Button disabled>Solicitar aprovação</Button>
+        <Link href={ROUTES.adminNewPerimeter} className={buttonStyles()}>
+          Nova versão
+        </Link>
       </div>
       <p className="mt-3 text-sm text-gray-500">
         Cada nova versão do perímetro fica registrada na auditoria (UC07, RNF11).

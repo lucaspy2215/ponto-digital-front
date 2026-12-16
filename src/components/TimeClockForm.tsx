@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { registrarPonto, type ResultadoRegistroPonto } from "@/app/actions/ponto";
 import { Button } from "@/components/ui/Button";
@@ -9,7 +10,8 @@ import { StatusCard } from "@/components/ui/StatusCard";
 import { StatusMessage } from "@/components/ui/StatusMessage";
 import { TimeClockSuccessModal } from "@/components/TimeClockSuccessModal";
 import type { TipoBatida } from "@/lib/api";
-import { AMOSTRA_MAXIMA_SEGUNDOS, estaDentroDoPerimetro, PRECISAO_MAXIMA_METROS } from "@/lib/perimetro";
+import { AMOSTRA_MAXIMA_SEGUNDOS, PRECISAO_MAXIMA_METROS } from "@/lib/perimetro";
+import { ROUTES } from "@/lib/routes";
 
 const OPCOES_TIPO = [
   { value: "ENTRADA", label: "Entrada" },
@@ -21,8 +23,11 @@ type Localizacao =
   | { status: "erro"; permissaoNegada: boolean }
   | { status: "ok"; latitude: number; longitude: number; precisaoMetros: number };
 
-/** Situação da tela, da mais impeditiva para a liberada. */
-type Situacao = "sem-internet" | "aguardando" | "permissao-negada" | "indisponivel" | "precisao-baixa" | "fora" | "dentro";
+/**
+ * Situação da localização no aparelho, da mais impeditiva para a liberada.
+ * "capturada" só quer dizer que há posição com boa precisão: dentro ou fora da área quem decide é o servidor.
+ */
+type Situacao = "sem-internet" | "aguardando" | "permissao-negada" | "indisponivel" | "precisao-baixa" | "capturada";
 
 const SEM_INTERNET = { badge: "Sem internet", texto: "A batida não é confirmada. Nada é gravado sem resposta do servidor." };
 
@@ -34,6 +39,8 @@ export function TimeClockForm() {
   const chaveIdempotencia = useRef<string | null>(null);
   // Id do registro cuja confirmação o usuário já fechou (o modal não reabre para ele).
   const [registroFechadoId, setRegistroFechadoId] = useState<number | null>(null);
+  // Resposta "fora da área" que o usuário já dispensou para tentar de novo.
+  const [foraDispensado, setForaDispensado] = useState<ResultadoRegistroPonto | null>(null);
 
   const [resultado, action, estaEnviando] = useActionState<ResultadoRegistroPonto>(async () => {
     if (localizacao.status !== "ok") return { mensagemErro: "Aguarde a localização para registrar." };
@@ -58,11 +65,12 @@ export function TimeClockForm() {
 
   const situacao = descobrirSituacao(localizacao, online);
   const registroConfirmado = resultado.registro?.id === registroFechadoId ? undefined : resultado.registro;
+  const foraDaArea = resultado.codigoErro === "FORA_DO_PERIMETRO" && resultado !== foraDispensado;
 
   return (
     <>
-      {situacao === "fora" ? (
-        <ForaDaArea />
+      {foraDaArea ? (
+        <ForaDaArea onTentarDeNovo={() => setForaDispensado(resultado)} />
       ) : (
         <form action={action} className="mt-8 flex flex-col">
           <SegmentedControl name="tipo" label="Tipo de registro" options={OPCOES_TIPO} value={tipo} onChange={setTipo} />
@@ -75,13 +83,13 @@ export function TimeClockForm() {
           </div>
 
           <StatusLocalizacao className="mt-4" situacao={situacao} localizacao={localizacao} />
-          <CampusMap className="mt-6" userLocation={situacao === "dentro" ? "inside" : undefined} />
+          <CampusMap className="mt-6" userLocation={resultado.registro ? "inside" : undefined} />
 
-          <Button type="submit" size="lg" className="mt-9" disabled={situacao !== "dentro" || estaEnviando}>
+          <Button type="submit" size="lg" className="mt-9" disabled={situacao !== "capturada" || estaEnviando}>
             {estaEnviando ? "Registrando..." : `Confirmar ${tipo === "ENTRADA" ? "entrada" : "saída"}`}
           </Button>
 
-          <ErroRegistro className="mt-4" resultado={resultado} />
+          {resultado !== foraDispensado && <ErroRegistro className="mt-4" resultado={resultado} />}
 
           <p className="mt-5 text-center text-gray-500">
             Confira o tipo antes de confirmar. O aplicativo evita registro duplicado se você tocar mais de uma vez.
@@ -103,11 +111,11 @@ function descobrirSituacao(localizacao: Localizacao, online: boolean): Situacao 
   if (localizacao.status === "buscando") return "aguardando";
   if (localizacao.status === "erro") return localizacao.permissaoNegada ? "permissao-negada" : "indisponivel";
   if (localizacao.precisaoMetros > PRECISAO_MAXIMA_METROS) return "precisao-baixa";
-  return estaDentroDoPerimetro(localizacao.latitude, localizacao.longitude) ? "dentro" : "fora";
+  return "capturada";
 }
 
-/** Tela exibida enquanto o usuário está fora da área: sem formulário, só o aviso e o mapa. */
-function ForaDaArea() {
+/** Tela exibida quando o servidor recusa a batida por estar fora da área: aviso, mapa e nova tentativa. */
+function ForaDaArea({ onTentarDeNovo }: { onTentarDeNovo: () => void }) {
   return (
     <div className="mt-6 flex flex-col">
       <StatusMessage
@@ -117,8 +125,12 @@ function ForaDaArea() {
       />
       <CampusMap className="mt-6" userLocation="outside" />
 
-      {/* A tela de ajuste ainda não existe: texto sem link por enquanto. */}
-      <p className="mt-8 text-center text-xl font-semibold text-green-dark">Solicitar ajuste de ponto</p>
+      <Button size="lg" className="mt-8" onClick={onTentarDeNovo}>
+        Tentar novamente
+      </Button>
+      <Link href={ROUTES.adjustment} className="mt-6 text-center text-xl font-semibold text-green-dark">
+        Solicitar ajuste de ponto
+      </Link>
     </div>
   );
 }
@@ -128,7 +140,7 @@ function StatusLocalizacao({
   localizacao,
   className,
 }: {
-  situacao: Exclude<Situacao, "fora">;
+  situacao: Situacao;
   localizacao: Localizacao;
   className?: string;
 }) {
@@ -163,37 +175,26 @@ function StatusLocalizacao({
           Tente novamente em local com melhor sinal, longe de paredes e metal.
         </StatusCard>
       );
-    case "dentro": {
+    case "capturada": {
       const precisao = localizacao.status === "ok" ? Math.round(localizacao.precisaoMetros) : 0;
       return (
         <StatusMessage
           className={className}
-          title="Localização validada"
-          description={`Dentro da área autorizada · precisão ${precisao} m`}
+          title="Localização capturada"
+          description={`Precisão ${precisao} m · o servidor confere se você está na área autorizada ao confirmar.`}
         />
       );
     }
   }
 }
 
-/** Erro devolvido ao tentar registrar (o servidor é quem decide se a batida vale). */
+/** Erro devolvido ao tentar registrar (fora da área tem tela própria, ForaDaArea). */
 function ErroRegistro({ resultado, className }: { resultado: ResultadoRegistroPonto; className?: string }) {
   if (resultado.codigoErro === "SEM_CONEXAO") {
     return (
       <StatusCard className={className} badge={SEM_INTERNET.badge} badgeVariant="warning">
         {SEM_INTERNET.texto}
       </StatusCard>
-    );
-  }
-
-  if (resultado.codigoErro === "FORA_DO_PERIMETRO") {
-    return (
-      <StatusMessage
-        className={className}
-        variant="error"
-        title="Você está fora da área autorizada da faculdade."
-        description="Não registramos esta batida e nenhum comprovante foi gerado."
-      />
     );
   }
 
