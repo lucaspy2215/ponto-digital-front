@@ -117,3 +117,16 @@ export type UsuarioAdmin = {
 };
 
 export type RespostaUsuarios = { total: number; usuarios: UsuarioAdmin[] };
+
+/** Versão do perímetro de uma unidade (GET /admin/unidades/:id/versoes). */
+export type VersaoPerimetro = {
+  id: number;
+  nome: string;
+  fuso_horario: string;
+  latitude_centro: number;
+  longitude_centro: number;
+  raio_metros: number;
+  versao: number;
+  vigente: boolean;
+  created_at: string;
+};
