@@ -6,19 +6,19 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { RecordCard } from "@/components/ui/RecordCard";
 import { lerMes, ultimosMeses } from "@/lib/historico";
 import {
-  buscarRegistrosRH,
+  buscarResumoRH,
   lerSituacao,
   montarFiltrosRH,
-  resumirPorColaborador,
   type ResumoColaborador,
   type SituacaoColaborador,
 } from "@/lib/rh";
 import { ROUTES } from "@/lib/routes";
 
-const SITUACAO: Record<SituacaoColaborador, { texto: string; variant: "success" | "warning" | "error" }> = {
+const SITUACAO: Record<SituacaoColaborador, { texto: string; variant: "success" | "warning" | "error" | "neutral" }> = {
   EM_DIA: { texto: "Em dia", variant: "success" },
   ATENCAO: { texto: "Atenção", variant: "warning" },
   REVISAR: { texto: "Revisar", variant: "error" },
+  SEM_DADOS: { texto: "Sem dados", variant: "neutral" },
 };
 
 export default function RhRecordsPage({ searchParams }: PageProps<"/rh/registros">) {
@@ -77,12 +77,12 @@ async function ListaDeColaboradores({
   busca: string;
   situacao?: SituacaoColaborador;
 }) {
-  const resumos = resumirPorColaborador(await buscarRegistrosRH(montarFiltrosRH(mes, busca))).filter(
+  const resumos = (await buscarResumoRH(montarFiltrosRH(mes, busca))).filter(
     (resumo) => !situacao || resumo.situacao === situacao,
   );
 
   if (resumos.length === 0) {
-    return <p className="mt-6 text-gray-500">Nenhum colaborador com registros para esses filtros.</p>;
+    return <p className="mt-6 text-gray-500">Nenhum colaborador para esses filtros.</p>;
   }
 
   return (
@@ -101,10 +101,14 @@ async function ListaDeColaboradores({
   );
 }
 
-function descreverResumo({ batidas, ocorrencias }: ResumoColaborador) {
-  const textoBatidas = `${batidas} ${batidas === 1 ? "batida" : "batidas"}`;
-  if (ocorrencias === 0) return `${textoBatidas} · sem ocorrências`;
-  return `${textoBatidas} · ${ocorrencias} ${ocorrencias === 1 ? "ocorrência" : "ocorrências"}`;
+function descreverResumo({ batidas, ocorrencias, ajustesAbertos }: ResumoColaborador) {
+  if (batidas === 0) return "Nenhuma batida no período";
+  const partes = [
+    `${batidas} ${batidas === 1 ? "batida" : "batidas"}`,
+    ocorrencias === 0 ? "sem ocorrências" : `${ocorrencias} ${ocorrencias === 1 ? "ocorrência" : "ocorrências"}`,
+  ];
+  if (ajustesAbertos > 0) partes.push(`${ajustesAbertos} ${ajustesAbertos === 1 ? "ajuste aberto" : "ajustes abertos"}`);
+  return partes.join(" · ");
 }
 
 /** "2026-11" → "01/11 a 30/11" */

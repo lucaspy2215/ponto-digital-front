@@ -3,19 +3,20 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { buttonStyles } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusMessage } from "@/components/ui/StatusMessage";
 import { Timeline } from "@/components/ui/Timeline";
-import { buscarMinhaSolicitacao, codigoDaSolicitacao, diaEMesDaUnidade } from "@/lib/ajustes";
-import type { SolicitacaoAjuste, TipoBatida } from "@/lib/api";
+import { buscarMinhaSolicitacao, codigoDaSolicitacao, descreverTamanho, diaEMesDaUnidade, estaEmAberto } from "@/lib/ajustes";
+import type { SolicitacaoAjuste, SolicitacaoDetalhada, TipoBatida } from "@/lib/api";
 import { horaDaUnidade } from "@/lib/rh";
 import { ROUTES } from "@/lib/routes";
 
 const TIPO_BATIDA: Record<TipoBatida, string> = { ENTRADA: "Entrada", SAIDA: "Saída" };
 
-export default function AdjustmentSentPage({ params }: PageProps<"/adjustment/[id]">) {
+export default function AdjustmentSentPage({ params, searchParams }: PageProps<"/adjustment/[id]">) {
   return (
     <main className="mx-auto min-h-screen w-full max-w-md bg-green-light px-6 pt-16 pb-10">
       <Suspense fallback={<SolicitacaoCarregando />}>
-        <Solicitacao params={params} />
+        <Solicitacao params={params} searchParams={searchParams} />
       </Suspense>
 
       <div className="mt-8 flex flex-col gap-4">
@@ -30,8 +31,8 @@ export default function AdjustmentSentPage({ params }: PageProps<"/adjustment/[i
   );
 }
 
-async function Solicitacao({ params }: Pick<PageProps<"/adjustment/[id]">, "params">) {
-  const { id } = await params;
+async function Solicitacao({ params, searchParams }: Pick<PageProps<"/adjustment/[id]">, "params" | "searchParams">) {
+  const [{ id }, { evidencia }] = await Promise.all([params, searchParams]);
   if (!/^\d+$/.test(id)) notFound();
 
   const ajuste = await buscarMinhaSolicitacao(Number(id));
@@ -50,8 +51,23 @@ async function Solicitacao({ params }: Pick<PageProps<"/adjustment/[id]">, "para
       <section role="status" className="mt-6 rounded-3xl bg-green/15 px-6 py-5">
         <h2 className="text-xl font-bold text-green-dark">Solicitação recebida</h2>
         <p className="mt-2 text-gray-900">{pedido}</p>
+        <p className="mt-2 text-gray-500">{descreverBatidaOriginal(ajuste)}</p>
         <p className="mt-2 text-gray-500">Motivo enviado ao RH.</p>
+        {ajuste.evidencia && (
+          <a href={`${ROUTES.evidence}/${ajuste.id}`} className="mt-3 inline-block font-bold text-green-dark">
+            Evidência: {ajuste.evidencia.nome} ({descreverTamanho(ajuste.evidencia.tamanho)})
+          </a>
+        )}
       </section>
+
+      {evidencia === "falhou" && !ajuste.evidencia && (
+        <StatusMessage
+          className="mt-4"
+          variant="warning"
+          title="Evidência não anexada"
+          description="A solicitação foi enviada, mas o arquivo não. Fale com o RH se precisar comprovar o horário."
+        />
+      )}
 
       <section className="mt-8">
         <h2 className="mb-4 text-sm font-semibold uppercase text-gray-500">Acompanhamento</h2>
@@ -65,8 +81,14 @@ async function Solicitacao({ params }: Pick<PageProps<"/adjustment/[id]">, "para
   );
 }
 
+function descreverBatidaOriginal({ registro }: SolicitacaoDetalhada) {
+  if (!registro) return "Sem batida original (esquecimento).";
+  const [data, hora] = registro.horario_local.split(" ");
+  return `Batida original: ${TIPO_BATIDA[registro.tipo]} ${data.slice(0, 5)} às ${hora.slice(0, 5)} · ${registro.protocolo}`;
+}
+
 function montarEtapas({ status, criado_em, analisado_em, motivo_decisao }: SolicitacaoAjuste) {
-  const pendente = status === "PENDENTE";
+  const pendente = estaEmAberto(status);
   const decisao = status === "APROVADA" ? "Aprovada" : "Rejeitada";
   const quando = analisado_em ? ` · ${diaEMesDaUnidade(analisado_em)} · ${horaDaUnidade(analisado_em)}` : "";
 
@@ -74,7 +96,7 @@ function montarEtapas({ status, criado_em, analisado_em, motivo_decisao }: Solic
     { title: "Enviada", description: `${diaEMesDaUnidade(criado_em)} · ${horaDaUnidade(criado_em)}`, state: "done" as const },
     {
       title: "Em análise pelo RH",
-      description: pendente ? "aguardando decisão" : "concluída",
+      description: status === "PENDENTE" ? "aguardando o RH" : status === "EM_ANALISE" ? "em andamento" : "concluída",
       state: pendente ? ("current" as const) : ("done" as const),
     },
     pendente

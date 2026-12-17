@@ -20,6 +20,7 @@ const OPCOES_SITUACAO: Opcao[] = [
   { value: "EM_DIA", label: "Situação: em dia" },
   { value: "ATENCAO", label: "Situação: atenção" },
   { value: "REVISAR", label: "Situação: revisar" },
+  { value: "SEM_DADOS", label: "Situação: sem dados" },
 ];
 
 /**

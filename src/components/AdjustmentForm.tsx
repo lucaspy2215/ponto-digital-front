@@ -47,8 +47,12 @@ export function AdjustmentForm({ className = "" }: { className?: string }) {
           placeholder="Ex.: cheguei às 8h, mas esqueci de registrar a entrada."
         />
 
-        {/* A API ainda não recebe anexos: o arquivo escolhido não é enviado. */}
-        <FileInput label="Evidência (opcional)" name="evidencia" placeholder="+ Anexar arquivo ou print" accept="image/*,.pdf" />
+        <FileInput
+          label="Evidência (opcional)"
+          name="evidencia"
+          placeholder="+ Anexar PDF ou imagem (até 5 MB)"
+          accept="application/pdf,image/png,image/jpeg"
+        />
       </div>
 
       <Button type="submit" size="lg" className="mt-2" disabled={estaEnviando}>

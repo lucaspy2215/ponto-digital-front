@@ -39,7 +39,8 @@ export type StatusComprovante = "PENDENTE" | "GERADO" | "FALHA";
 
 export function apiFetch(caminho: string, init: RequestInit = {}, token?: string) {
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
+  // Upload de arquivo informa o próprio Content-Type; o resto é JSON.
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   return fetch(`${API_URL}${caminho}`, { ...init, headers, cache: "no-store" });
 }
@@ -52,13 +53,22 @@ export type RegistroHistorico = {
   instante_utc: string;
   /** "dd/MM/yyyy HH:mm:ss" no fuso da unidade. */
   horario_local: string;
+  /** Fuso usado no horario_local (ex.: "America/Recife"). */
+  fuso_horario: string;
+  precisao_metros: number | null;
   comprovante_status: StatusComprovante | null;
+  /** Instante ISO em que o PDF foi gerado; null enquanto não houver. */
+  comprovante_emitido_em: string | null;
   ajuste_status: StatusAjuste | null;
 };
 
+/** Resposta de GET /pontos/:id: o item do histórico mais a versão do perímetro usada. */
+export type RegistroDetalhado = RegistroHistorico & { perimetro_versao: number };
+
 export type RespostaHistorico = { total: number; registros: RegistroHistorico[] };
 
-export type StatusAjuste = "PENDENTE" | "APROVADA" | "REJEITADA";
+/** EM_ANALISE: o RH assumiu a solicitação e ainda não decidiu. */
+export type StatusAjuste = "PENDENTE" | "EM_ANALISE" | "APROVADA" | "REJEITADA";
 
 /** Item de GET /ajustes/minhas (mais recente primeiro) e resposta de POST /ajustes. */
 export type SolicitacaoAjuste = {
@@ -72,7 +82,17 @@ export type SolicitacaoAjuste = {
   criado_em: string;
   motivo_decisao?: string | null;
   analisado_em?: string | null;
+  /** Anexo da solicitação (GET /ajustes/minhas, GET /ajustes/:id); null quando não há. */
+  evidencia?: Evidencia | null;
 };
+
+export type Evidencia = { nome: string; tipo: string; tamanho: number };
+
+/** Batida original de uma solicitação (null quando é esquecimento). */
+export type RegistroDoAjuste = { id: number; protocolo: string; tipo: TipoBatida; instante_utc: string; horario_local: string };
+
+/** Resposta de GET /ajustes/:id: o item de /ajustes/minhas mais a batida original. */
+export type SolicitacaoDetalhada = SolicitacaoAjuste & { registro: RegistroDoAjuste | null };
 
 export type RespostaMeusAjustes = { total: number; ajustes: SolicitacaoAjuste[] };
 
@@ -81,10 +101,26 @@ export type AjusteRH = SolicitacaoAjuste & {
   responsavel_rh_id: number | null;
   colaborador: { id: number; matricula: string; nome: string };
   /** null quando é esquecimento de batida (sem registro original). */
-  registro: { id: number; protocolo: string; tipo: TipoBatida; instante_utc: string; horario_local: string } | null;
+  registro: RegistroDoAjuste | null;
 };
 
 export type RespostaAjustesRH = { total: number; ajustes: AjusteRH[] };
+
+/** Resposta de GET /rh/ajustes/:id: a batida original com o que o RH precisa para decidir. */
+export type AjusteRHDetalhado = Omit<AjusteRH, "registro"> & {
+  registro:
+    | (RegistroDoAjuste & {
+        latitude: number;
+        longitude: number;
+        precisao_metros: number | null;
+        perimetro_versao: number;
+        fuso_horario: string;
+        comprovante: { status: StatusComprovante; emitido_em: string | null } | null;
+      })
+    | null;
+  /** Retificação criada na aprovação; null enquanto não houver. */
+  retificacao_id: number | null;
+};
 
 /** Item de GET /rh/pontos (mais recente primeiro). */
 export type RegistroRH = {

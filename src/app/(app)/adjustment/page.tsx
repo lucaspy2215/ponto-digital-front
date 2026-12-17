@@ -9,6 +9,7 @@ import { ROUTES } from "@/lib/routes";
 const TIPO_BATIDA: Record<TipoBatida, string> = { ENTRADA: "Entrada", SAIDA: "Saída" };
 const VARIANTE_STATUS: Record<StatusAjuste, "warning" | "success" | "error"> = {
   PENDENTE: "warning",
+  EM_ANALISE: "warning",
   APROVADA: "success",
   REJEITADA: "error",
 };
@@ -58,6 +59,7 @@ async function SolicitacoesRecentes() {
 
 function descreverStatus({ status, analisado_em }: SolicitacaoAjuste) {
   if (status === "PENDENTE") return "Aguardando RH";
+  if (status === "EM_ANALISE") return "Em análise";
   if (status === "REJEITADA") return "Rejeitada";
   return analisado_em ? `Aprovada ${diaEMesDaUnidade(analisado_em)}` : "Aprovada";
 }

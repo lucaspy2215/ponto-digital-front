@@ -5,7 +5,6 @@ import { DetailsCard } from "@/components/ui/DetailsCard";
 import { PageHeader } from "@/components/ui/PageHeader";
 import type { RegistroHistorico, TipoBatida } from "@/lib/api";
 import { buscarRegistro } from "@/lib/historico";
-import { PERIMETRO } from "@/lib/perimetro";
 import { ROUTES } from "@/lib/routes";
 import { buscarUsuarioLogado } from "@/lib/usuario";
 
@@ -50,8 +49,10 @@ async function Comprovante({ params }: Pick<PageProps<"/receipts/[id]">, "params
           { label: "Tipo", value: TIPO_BATIDA[registro.tipo] },
           { label: "Data e hora", value: registro.horario_local.replace(" ", " às ") },
           { label: "Fuso", value: descreverFuso(registro) },
+          { label: "Precisão do GPS", value: registro.precisao_metros === null ? "Não informada" : `${registro.precisao_metros} m` },
           { label: "Protocolo", value: registro.protocolo },
           { label: "Situação", value: "Confirmado" },
+          { label: "PDF", value: descreverEmissao(registro) },
         ]}
       />
 
@@ -77,12 +78,25 @@ async function Comprovante({ params }: Pick<PageProps<"/receipts/[id]">, "params
 }
 
 /** "America/Recife (UTC−03:00)", com a diferença do fuso no instante da batida. */
-function descreverFuso(registro: RegistroHistorico) {
-  const deslocamento = new Intl.DateTimeFormat("en-US", { timeZone: PERIMETRO.fusoHorario, timeZoneName: "longOffset" })
-    .formatToParts(new Date(registro.instante_utc))
+function descreverFuso({ fuso_horario, instante_utc }: RegistroHistorico) {
+  const deslocamento = new Intl.DateTimeFormat("en-US", { timeZone: fuso_horario, timeZoneName: "longOffset" })
+    .formatToParts(new Date(instante_utc))
     .find((parte) => parte.type === "timeZoneName")?.value;
   const utc = deslocamento === "GMT" ? "UTC+00:00" : deslocamento?.replace("GMT", "UTC").replace("-", "−");
-  return utc ? `${PERIMETRO.fusoHorario} (${utc})` : PERIMETRO.fusoHorario;
+  return utc ? `${fuso_horario} (${utc})` : fuso_horario;
+}
+
+/** "Emitido em 16/12/2026 às 08:01" ou a situação do PDF, quando ainda não foi gerado. */
+function descreverEmissao({ comprovante_emitido_em, comprovante_status, fuso_horario }: RegistroHistorico) {
+  if (comprovante_emitido_em) {
+    const quando = new Date(comprovante_emitido_em).toLocaleString("pt-BR", {
+      timeZone: fuso_horario,
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+    return `Emitido em ${quando.replace(", ", " às ")}`;
+  }
+  return comprovante_status === "FALHA" ? "Falhou; será gerado de novo ao baixar" : "Em processamento";
 }
 
 function ComprovanteCarregando() {
