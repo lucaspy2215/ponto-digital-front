@@ -161,8 +161,16 @@ export type VersaoPerimetro = {
   fuso_horario: string;
   latitude_centro: number;
   longitude_centro: number;
-  raio_metros: number;
+  /** null quando a área é um polígono. */
+  raio_metros: number | null;
+  tipo_area: "CIRCULO" | "POLIGONO";
   versao: number;
   vigente: boolean;
+  /** Nova versão nasce PROPOSTA e só vale depois de aprovada; a anterior vira SUBSTITUIDA. */
+  status: "VIGENTE" | "PROPOSTA" | "REJEITADA" | "SUBSTITUIDA";
+  proposto_por: number | null;
+  proposto_em: string | null;
+  motivo_rejeicao: string | null;
+  ativado_em: string | null;
   created_at: string;
 };

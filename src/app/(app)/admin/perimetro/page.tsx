@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CampusMap } from "@/components/CampusMap";
+import { PerimeterProposalDecision } from "@/components/PerimeterProposalDecision";
+import { Badge } from "@/components/ui/Badge";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RecordCard } from "@/components/ui/RecordCard";
-import { buscarPerimetroVigente } from "@/lib/admin";
+import { buscarPerimetroVigente, buscarPropostasPerimetro } from "@/lib/admin";
+import type { VersaoPerimetro } from "@/lib/api";
 import { AMOSTRA_MAXIMA_SEGUNDOS, PRECISAO_MAXIMA_METROS } from "@/lib/perimetro";
 import { ROUTES } from "@/lib/routes";
 import { exigirPerfil } from "@/lib/usuario";
@@ -35,6 +38,10 @@ export default function AdminPerimeterPage() {
 
       <CampusMap className="mt-6" />
 
+      <Suspense fallback={null}>
+        <Propostas />
+      </Suspense>
+
       <section className="mt-6">
         <h2 className="mb-3 text-sm font-semibold uppercase text-gray-500">Testes de validação · resultado esperado</h2>
         <ul className="flex flex-col gap-3">
@@ -54,7 +61,7 @@ export default function AdminPerimeterPage() {
         </Suspense>
       </section>
 
-      {/* Sem rota de simulação na API: Testar pontos fica desabilitado. Não há fluxo de aprovação: a nova versão vale na hora. */}
+      {/* Testar pontos ainda desabilitado (a simulação da API entra em outra etapa). A nova versão nasce como proposta. */}
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Button variant="secondary" disabled>
           Testar pontos
@@ -75,7 +82,7 @@ async function VersaoVigente() {
   const vigente = await buscarPerimetroVigente();
   if (!vigente) return <>Nenhuma versão vigente: o registro de ponto fica bloqueado.</>;
 
-  const desde = new Date(vigente.created_at).toLocaleDateString("pt-BR", { timeZone: vigente.fuso_horario });
+  const desde = formatarData(vigente.ativado_em ?? vigente.created_at, vigente.fuso_horario);
   return (
     <>
       {vigente.nome} · versão {vigente.versao} · ativa desde {desde}
@@ -90,10 +97,50 @@ async function Parametros() {
   return (
     <div className="mt-3 rounded-2xl bg-white px-6 py-5 shadow-sm">
       <p className="text-lg font-bold text-gray-900">
-        {vigente ? `Raio ${vigente.raio_metros} m · ` : ""}Precisão máx. {PRECISAO_MAXIMA_METROS} m · Amostra máx.{" "}
+        {vigente ? `${descreverArea(vigente)} · ` : ""}Precisão máx. {PRECISAO_MAXIMA_METROS} m · Amostra máx.{" "}
         {AMOSTRA_MAXIMA_SEGUNDOS} s
       </p>
       <p className="mt-1 text-gray-500">Valores provisórios; calibrar em campo.</p>
     </div>
   );
+}
+
+/** Versões propostas aguardando decisão. Sem proposta, a seção não aparece. */
+async function Propostas() {
+  await exigirPerfil("ADMIN");
+  const propostas = await buscarPropostasPerimetro();
+  if (propostas.length === 0) return null;
+
+  return (
+    <section className="mt-6">
+      <h2 className="mb-3 text-sm font-semibold uppercase text-gray-500">Aguardando aprovação</h2>
+      <ul className="flex flex-col gap-3">
+        {propostas.map((proposta) => (
+          <li key={proposta.id} className="rounded-2xl bg-white px-6 py-5 shadow-sm">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xl font-bold text-gray-900">Versão {proposta.versao}</p>
+                <p className="mt-2 text-gray-500">
+                  {descreverArea(proposta)} · Centro {proposta.latitude_centro}, {proposta.longitude_centro}
+                  {proposta.proposto_em && ` · Proposta em ${formatarData(proposta.proposto_em, proposta.fuso_horario)}`}
+                </p>
+              </div>
+              <Badge className="shrink-0" variant="warning">
+                Proposta
+              </Badge>
+            </div>
+            <PerimeterProposalDecision className="mt-4" id={proposta.id} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function descreverArea(versao: VersaoPerimetro) {
+  return versao.tipo_area === "POLIGONO" || versao.raio_metros === null ? "Área em polígono" : `Raio ${versao.raio_metros} m`;
+}
+
+function formatarData(instante: string, fusoHorario: string) {
+  return new Date(instante).toLocaleDateString("pt-BR", { timeZone: fusoHorario });
 }

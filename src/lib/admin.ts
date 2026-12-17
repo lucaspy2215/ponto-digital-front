@@ -46,11 +46,11 @@ async function consultarAdmin<T>(caminho: string): Promise<T> {
 }
 
 /**
- * Versão vigente do perímetro da unidade do usuário logado; null se a unidade não tiver perímetro ativo.
- * O vigente dá a unidade; a lista de versões traz o nome da unidade e a data de criação.
+ * Versões do perímetro da unidade do usuário logado (vigente, propostas e histórico); null se a unidade
+ * não tiver perímetro ativo. O vigente dá a unidade; a lista de versões traz nome, status e datas.
  * Em cache() para a tela usar a mesma resposta em vários componentes.
  */
-export const buscarPerimetroVigente = cache(async () => {
+const buscarVersoesPerimetro = cache(async () => {
   const token = await lerToken();
   if (!token) redirect(ROUTES.login);
 
@@ -61,8 +61,20 @@ export const buscarPerimetroVigente = cache(async () => {
   const { unidade_id } = (await resposta.json()) as { unidade_id: number };
 
   const { versoes } = await consultarAdmin<{ versoes: VersaoPerimetro[] }>(`/admin/unidades/${unidade_id}/versoes`);
-  return versoes.find((versao) => versao.vigente) ?? null;
+  return versoes;
 });
+
+/** Versão vigente do perímetro; null se a unidade não tiver perímetro ativo. */
+export async function buscarPerimetroVigente() {
+  const versoes = await buscarVersoesPerimetro();
+  return versoes?.find((versao) => versao.status === "VIGENTE") ?? null;
+}
+
+/** Propostas de nova versão aguardando aprovação, da mais nova para a mais antiga. */
+export async function buscarPropostasPerimetro() {
+  const versoes = await buscarVersoesPerimetro();
+  return (versoes ?? []).filter((versao) => versao.status === "PROPOSTA").sort((a, b) => b.versao - a.versao);
+}
 
 /** Unidades vigentes, para vincular uma conta (GET /admin/unidades). */
 export async function buscarUnidades() {

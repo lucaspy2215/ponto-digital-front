@@ -40,7 +40,8 @@ async function Formulario() {
   return (
     <>
       <p className="mt-6 text-gray-500">
-        Partindo da versão {vigente.versao} de {vigente.nome}. Os campos vêm preenchidos com os valores atuais.
+        Partindo da versão {vigente.versao} de {vigente.nome}. Os campos vêm preenchidos com os valores atuais. A
+        nova versão fica como proposta até ser aprovada.
       </p>
       <PerimeterForm
         className="mt-4"

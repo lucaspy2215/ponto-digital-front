@@ -157,8 +157,8 @@ function lerNumero(formData: FormData, campo: string) {
 }
 
 /**
- * Publica uma nova versão do perímetro da unidade (PUT /admin/unidades/:id/perimetro).
- * A API ativa a versão na hora (não há fluxo de aprovação), guarda a anterior e registra na auditoria.
+ * Propõe uma nova versão do perímetro da unidade (PUT /admin/unidades/:id/perimetro).
+ * A API cria a versão como PROPOSTA: a vigente continua valendo até um Admin aprovar a proposta.
  */
 export async function publicarPerimetro(_anterior: ResultadoPerimetro, formData: FormData): Promise<ResultadoPerimetro> {
   const unidadeId = lerId(formData);
@@ -201,6 +201,34 @@ export async function publicarPerimetro(_anterior: ResultadoPerimetro, formData:
     const campo = CAMPOS_PERIMETRO.find((c) => c === erro?.detalhes?.campo);
     return { mensagemErro: erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde.", campo };
   }
+
+  redirect(ROUTES.adminPerimeter);
+}
+
+export type ResultadoDecisaoPerimetro = { mensagemErro?: string };
+
+/**
+ * Aprova ou rejeita uma proposta de perímetro (POST /admin/perimetro/:id/aprovar ou /rejeitar).
+ * Ao aprovar, a proposta vira a vigente e a anterior fica no histórico. Rejeitar exige motivo.
+ * Quem pode aprovar é regra do servidor (pode exigir um segundo Admin): o erro dele é mostrado como veio.
+ */
+export async function decidirPerimetro(
+  _anterior: ResultadoDecisaoPerimetro,
+  formData: FormData,
+): Promise<ResultadoDecisaoPerimetro> {
+  const id = lerId(formData);
+  const decisao = formData.get("decisao");
+  const motivo = String(formData.get("motivo") ?? "").trim();
+
+  if (!id) return { mensagemErro: "Proposta inválida." };
+  if (decisao !== "aprovar" && decisao !== "rejeitar") return { mensagemErro: "Escolha aprovar ou rejeitar." };
+  if (decisao === "rejeitar" && !motivo) return { mensagemErro: "Informe o motivo da rejeição." };
+
+  const erro = await enviarAlteracao(`/admin/perimetro/${id}/${decisao}`, {
+    method: "POST",
+    body: decisao === "rejeitar" ? JSON.stringify({ motivo }) : undefined,
+  });
+  if (erro) return { mensagemErro: erro };
 
   redirect(ROUTES.adminPerimeter);
 }

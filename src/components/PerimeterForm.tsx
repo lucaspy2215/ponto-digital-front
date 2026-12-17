@@ -11,11 +11,12 @@ type PerimeterFormProps = {
   unidadeId: number;
   latitude: number;
   longitude: number;
-  raioMetros: number;
+  /** null quando a vigente é um polígono: o formulário começa sem raio. */
+  raioMetros: number | null;
   className?: string;
 };
 
-/** Nova versão do perímetro (centro e raio). Pede confirmação porque a API ativa a versão na hora. */
+/** Proposta de nova versão do perímetro (centro e raio). Ela só vale depois de aprovada na tela do perímetro. */
 export function PerimeterForm({ unidadeId, latitude, longitude, raioMetros, className = "" }: PerimeterFormProps) {
   const [resultado, action, estaEnviando] = useActionState<ResultadoPerimetro, FormData>(publicarPerimetro, {});
   const [confirmando, setConfirmando] = useState(false);
@@ -62,15 +63,15 @@ export function PerimeterForm({ unidadeId, latitude, longitude, raioMetros, clas
         min={10}
         max={10000}
         step={1}
-        defaultValue={raioMetros}
+        defaultValue={raioMetros ?? undefined}
         error={erroDe("raio_metros")}
       />
 
       {confirmando && (
         <StatusMessage
           variant="warning"
-          title="Publicar esta versão?"
-          description="Ela passa a valer na hora para todas as batidas da unidade. A versão atual fica no histórico e a alteração vai para a auditoria."
+          title="Enviar esta proposta?"
+          description="A versão atual continua valendo até a proposta ser aprovada. A proposta fica registrada na auditoria."
         />
       )}
 
@@ -85,12 +86,12 @@ export function PerimeterForm({ unidadeId, latitude, longitude, raioMetros, clas
         </div>
       ) : (
         <Button type="submit" size="lg" disabled={estaEnviando}>
-          {estaEnviando ? "Publicando..." : "Publicar nova versão"}
+          {estaEnviando ? "Enviando..." : "Propor nova versão"}
         </Button>
       )}
 
       {resultado.mensagemErro && !resultado.campo && (
-        <StatusMessage variant="error" title="Versão não publicada" description={resultado.mensagemErro} />
+        <StatusMessage variant="error" title="Proposta não enviada" description={resultado.mensagemErro} />
       )}
     </form>
   );
