@@ -18,7 +18,9 @@ export const AMOSTRA_MAXIMA_SEGUNDOS = 10;
 export type PerimetroVigente = {
   latitude_centro: number;
   longitude_centro: number;
-  raio_metros: number;
+  /** null quando a área é um polígono. */
+  raio_metros: number | null;
+  tipo_area: "CIRCULO" | "POLIGONO";
   versao: number;
 };
 

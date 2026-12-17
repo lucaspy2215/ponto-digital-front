@@ -69,6 +69,10 @@ export async function analisarAjuste(
 
   if (!resposta.ok) {
     const erro = (await resposta.json().catch(() => null)) as ErroApi | null;
+    // 409 FOLHA_FECHADA: só a aprovação é barrada; rejeitar continua permitido.
+    if (erro?.codigo === "FOLHA_FECHADA") {
+      return { mensagemErro: "A folha desse mês já foi fechada: o ajuste não pode mais ser aprovado. Você ainda pode rejeitá-lo." };
+    }
     return { mensagemErro: erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde." };
   }
 

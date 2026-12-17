@@ -19,7 +19,7 @@ import { exigirPerfil } from "@/lib/usuario";
 const CENARIOS = [
   { codigo: "GEO01", nome: "Posição interna", esperado: "Aceita", variant: "success" },
   { codigo: "GEO02", nome: "Posição externa", esperado: "Rejeitada", variant: "success" },
-  { codigo: "GEO03", nome: "Borda incerta", esperado: "Nova coleta", variant: "warning" },
+  { codigo: "GEO03", nome: "Borda incerta", esperado: "Aceita e marcada", variant: "warning" },
   { codigo: "GEO06", nome: "Sem perímetro ativo", esperado: "Bloqueia", variant: "success" },
 ] as const;
 

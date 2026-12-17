@@ -67,6 +67,10 @@ export async function solicitarAjuste(
 
   if (!resposta.ok) {
     const erro = (await resposta.json().catch(() => null)) as ErroApi | null;
+    // 409 FOLHA_FECHADA: o mês da batida já foi fechado e o ajuste não entra mais pelo app.
+    if (erro?.codigo === "FOLHA_FECHADA") {
+      return { mensagemErro: "A folha desse mês já foi fechada. Para corrigir essa batida, fale com o RH." };
+    }
     return { mensagemErro: erro?.mensagem ?? "Erro inesperado. Tente novamente mais tarde." };
   }
 

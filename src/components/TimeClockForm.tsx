@@ -166,7 +166,9 @@ function AreaEstimada({
 }) {
   const area = use(perimetro);
   if (confirmado) return <CampusMap className="mt-6" userLocation="inside" />;
-  if (!area || localizacao?.status !== "ok") return <CampusMap className="mt-6" />;
+  // Polígono: sem estimativa no front (só o servidor avalia a área); a tela segue sem o aviso.
+  if (!area || area.raio_metros === null || localizacao?.status !== "ok") return <CampusMap className="mt-6" />;
+  const raio = area.raio_metros;
 
   const distancia = distanciaEmMetros(
     localizacao.latitude,
@@ -174,13 +176,13 @@ function AreaEstimada({
     area.latitude_centro,
     area.longitude_centro,
   );
-  const dentro = distancia <= area.raio_metros;
+  const dentro = distancia <= raio;
 
   return (
     <>
       {!dentro && (
         <StatusCard className="mt-4" badge="Provavelmente fora da área" badgeVariant="warning">
-          Você está a cerca de {Math.round(distancia)} m do centro; a área vai até {area.raio_metros} m. Aproxime-se
+          Você está a cerca de {Math.round(distancia)} m do centro; a área vai até {raio} m. Aproxime-se
           antes de confirmar.
         </StatusCard>
       )}

@@ -32,6 +32,8 @@ export type RespostaRegistroPonto = {
   instante_utc: string;
   /** "dd/MM/yyyy HH:mm:ss" no fuso da unidade. */
   horario_local: string;
+  /** Aceita, mas a precisão do GPS cruzava a borda da área (GEO03): fica marcada para conferência. */
+  borda_incerta: boolean;
   comprovante: { id: number; status: StatusComprovante } | null;
 };
 

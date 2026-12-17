@@ -61,6 +61,12 @@ export function TimeClockSuccessModal({ registro, onClose }: TimeClockSuccessMod
             ]}
           />
 
+          {registro.borda_incerta && (
+            <p className="mt-4 text-gray-500">
+              Você estava perto do limite da área. O registro foi aceito e fica marcado como borda incerta.
+            </p>
+          )}
+
           {comprovante && (
             <Badge className="mt-4 self-start" variant={comprovante.variant}>
               {comprovante.texto}
