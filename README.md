@@ -1,36 +1,63 @@
-# ponto-digital-mobile
+# Ponto Digital · Front-End
 
-## Getting Started
+Aplicação web mobile-first para registro de ponto com validação de localização: o colaborador só consegue bater o ponto dentro da área autorizada da faculdade. Projeto acadêmico desenvolvido em equipe.
 
-First, run the development server:
+> Este repositório contém só o Front-End. Ele consome uma API REST mantida em repositório separado pelo time de Back-End.
+
+## Telas
+
+| Login | Registrar ponto | Comprovante |
+|:---:|:---:|:---:|
+| <img src="docs/prints/01-login.png" width="240" alt="Tela de login"> | <img src="docs/prints/03-registrar-ponto.png" width="240" alt="Registro de ponto com a localização capturada"> | <img src="docs/prints/05-comprovante.png" width="240" alt="Comprovante de uma batida"> |
+
+| Acompanhar ajuste | RH: análise de ajustes | Admin: perímetro |
+|:---:|:---:|:---:|
+| <img src="docs/prints/07-ajuste-enviado.png" width="240" alt="Acompanhamento de uma solicitação de ajuste"> | <img src="docs/prints/09-rh-ajustes.png" width="240" alt="Análise de ajustes pelo RH"> | <img src="docs/prints/13-admin-perimetro.png" width="240" alt="Perímetro autorizado"> |
+
+Os dados exibidos nas imagens são fictícios ou foram mascarados.
+
+## Funcionalidades
+
+- **Colaborador:** registra entrada e saída, consulta o histórico, abre o comprovante em PDF e solicita ajustes com anexo.
+- **RH:** analisa, aprova ou rejeita ajustes, consulta registros e exporta relatório em CSV.
+- **Administrador:** cadastra e desativa contas, redefine senhas e propõe novas versões do perímetro.
+
+## Decisões técnicas
+
+- **O servidor decide:** o app avisa quando a pessoa parece estar fora da área, mas quem aceita ou recusa a batida é a API.
+- **Sem batida duplicada:** cada registro leva uma chave de idempotência, reaproveitada nas novas tentativas.
+- **Sessão em cookie `httpOnly`:** o token não fica acessível ao JavaScript da página.
+- **Rotas por perfil:** o `proxy.ts` direciona cada perfil às suas telas, e a API valida o acesso aos dados.
+- **Falhas tratadas na tela:** sem internet, permissão de localização negada, GPS impreciso e fora da área têm mensagens próprias.
+
+## Stack
+
+Next.js 16 (App Router, Server Actions) · React 19 · TypeScript · Tailwind CSS 4
+
+## Como rodar
+
+Requer Node.js 20.9 ou superior e a API em execução.
 
 ```bash
+npm install
+cp .env.example .env.local   # ajuste API_URL se necessário
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse http://localhost:3001. Sem a API, apenas a tela de login é exibida.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estrutura
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+├── app/            rotas, Server Actions e downloads
+├── components/     componentes de tela
+│   └── ui/         componentes genéricos
+├── lib/            acesso à API, sessão, rotas e regras compartilhadas
+└── proxy.ts        proteção de rotas por perfil
+```
 
-## Learn More
+## Autoria
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Lucas Rocha:** desenvolvimento do Front-End
+- **Mauricio Alves:** colaboração no Front-End
